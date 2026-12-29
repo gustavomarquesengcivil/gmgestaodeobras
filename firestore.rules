@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // UID do administrador (Gustavo Marques). Troque pelo UID mostrado em Authentication > Usuários.
+    function master() { return request.auth != null && request.auth.uid == 'COLE_AQUI_O_UID_DO_ADMINISTRADOR'; }
+    function signed() { return request.auth != null; }
+    function active() {
+      return master() || (signed()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.ativo == true);
+    }
+
+    // Usuários: cada um lê o próprio cadastro; só o administrador cria, altera e apaga.
+    match /usuarios/{uid} {
+      allow read: if master() || (signed() && request.auth.uid == uid);
+      allow write: if master();
+    }
+    // Diretório de nomes (para escolher responsáveis na agenda).
+    match /pessoas/{id} {
+      allow read: if active();
+      allow write: if master();
+    }
+    // Dados da obra: todos os usuários aprovados leem; só o administrador grava.
+    // Os outros usuários enviam pedidos, que o administrador aprova.
+    match /materiais/{id}   { allow read: if active(); allow write: if master(); }
+    match /movimentos/{id}  { allow read: if active(); allow write: if master(); }
+    match /obras/{id}       { allow read: if active(); allow write: if master(); }
+    match /rdos/{id}        { allow read: if active(); allow write: if master(); }
+
+    // Pedidos de aprovação e rascunhos de RDO.
+    match /pedidos/{id} {
+      allow read: if master() || (signed() && resource.data.por == request.auth.uid);
+      allow create: if master() || (signed() && request.resource.data.por == request.auth.uid
+        && ((request.resource.data.tipo == 'usuario' && request.resource.data.status == 'pendente')
+            || (active() && request.resource.data.status in ['pendente', 'rascunho'])));
+      allow update: if master() || (active() && resource.data.por == request.auth.uid
+        && resource.data.status == 'rascunho' && request.resource.data.status == 'rascunho'
+        && request.resource.data.por == request.auth.uid);
+      allow delete: if master() || (signed() && resource.data.por == request.auth.uid && resource.data.status == 'rascunho');
+    }
+
+    // Agenda: cada pessoa vê as tarefas que criou, que lhe foram atribuídas ou compartilhadas.
+    match /tarefas/{id} {
+      allow read: if active() && (resource.data.criador == request.auth.uid
+        || resource.data.resp == request.auth.uid
+        || request.auth.uid in resource.data.comp);
+      allow create: if active() && request.resource.data.criador == request.auth.uid;
+      allow update: if active() && ((resource.data.criador == request.auth.uid && request.resource.data.criador == request.auth.uid)
+        || (resource.data.resp == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exc', 'hist', 'upd'])));
+      allow delete: if active() && resource.data.criador == request.auth.uid;
+    }
+    match /listas/{id} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.dono == request.auth.uid;
+      allow update: if active() && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid;
+      allow delete: if active() && resource.data.dono == request.auth.uid;
+    }
+
+    // Fotos (RDO e anexos): leitura só pelo endereço exato; sem listagem.
+    match /fotos/{id} {
+      allow get: if active();
+      allow create: if active() && (master() || request.resource.data.por == request.auth.uid);
+      allow delete: if active() && (master() || resource.data.por == request.auth.uid);
+    }
+  }
+}
