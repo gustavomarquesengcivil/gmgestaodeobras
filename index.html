@@ -523,7 +523,7 @@ const chave=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 const LB={"#b-rdo":["Finalizar RDO","Finalizar e enviar para aprovação"],"#b-oed":["Salvar alterações","Enviar alteração para aprovação"],"#b-ed":["Salvar alterações","Enviar alteração para aprovação"],"#b-novo":["Salvar material","Enviar material para aprovação"],"#b-ent":["Confirmar entrada","Enviar entrada para aprovação"],"#b-sai":["Confirmar saída","Enviar saída para aprovação"],"#b-obra":["Salvar obra","Enviar obra para aprovação"]};
 let fbAuth=null,unsubs=[],cadastrando=false;
 const unsubAll=()=>{unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]};
-const BUILD="2026-12-29.6";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
+const BUILD="2026-12-29.7";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
 async function atualizarApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()}
 async function checaVersao(){try{const t=await fetch("index.html?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){if(document.body.classList.contains("out"))return void atualizarApp();$("#nv").hidden=false}}catch(e){}}
 $("#nv button").onclick=atualizarApp;setInterval(checaVersao,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,5000);
@@ -807,7 +807,7 @@ async function aplicar(p){
     if(p.tipo==="topico"){if(topicos.some(t=>t.obraId===p.obraId&&t.nome.toLowerCase()===String(d.nome).toLowerCase()))throw new Error("Já existe um tópico com esse nome nesta obra.");
       await db.collection("topicos").doc(p.id).set({obraId:p.obraId,nome:d.nome,descricao:d.descricao||"",ordem:Date.now(),criadoPor:p.porNome,aprovadoPor:eu.nome,ts:Date.now()})}
     else if(p.tipo==="atividade"){if(!topicos.some(t=>t.id===d.topicoId&&t.obraId===p.obraId))throw new Error("O tópico escolhido não existe mais.");
-      await db.collection("atividades").doc(p.id).set({obraId:p.obraId,topicoId:d.topicoId,nome:d.nome,descricao:d.descricao||"",inicio:d.inicio,fim:d.fim,alim:[],criadoPor:p.porNome,aprovadoPor:eu.nome,ts:Date.now()})}
+      await db.collection("atividades").doc(p.id).set({obraId:p.obraId,topicoId:d.topicoId,nome:d.nome,descricao:d.descricao||"",inicio:d.inicio||"",fim:d.fim||"",alim:[],criadoPor:p.porNome,aprovadoPor:eu.nome,ts:Date.now()})}
     else{const a=atividades.find(x=>x.id===d.atividadeId);if(!a)throw new Error("O subtópico não existe mais.");
       await db.collection("atividades").doc(a.id).update({alim:firebase.firestore.FieldValue.arrayUnion({data:d.data,pct:d.pct,nota:d.nota||"",por:p.porNome,aprovadoPor:eu.nome,ts:Date.now()}),atualizadoEm:Date.now()})}
     await fim();return}
@@ -843,7 +843,7 @@ async function enviar(tipo,dados,ok){const p={tipo,obraId:ativa,dados,porNome:eu
   try{if(mestre()){await aplicar(p);aviso(ok)}else{await db.collection("pedidos").add({...p,por:eu.id,status:"pendente",ts:Date.now()});aviso("Pedido enviado para aprovação do administrador.")}return true}
   catch(e){aviso((e&&e.message)||"Não foi possível salvar. Confira a internet e tente de novo.");return false}}
 const TP={rdo:"RDO",edobra:"Edição de obra",edicao:"Edição de material",entrada:"Entrada de material",saida:"Saída de material",material:"Novo material",obra:"Nova obra",usuario:"Novo usuário",topico:"Novo tópico do cronograma",atividade:"Novo subtópico do cronograma",alim:"Alimentação do cronograma",receb:"Recebimento de material"},ST={pendente:["Pendente","#8A6A00"],aprovado:["Aprovado","var(--in)"],rejeitado:["Recusado","#8A1C1C"]};
-function descP(p){const d=p.dados||{};if(p.tipo==="entrada"||p.tipo==="saida"){const x=rawM.find(y=>y.id===d.matId)||{nome:"(material)",unidade:""};return fmt(d.qtd)+" "+x.unidade+" · "+x.nome}if(p.tipo==="receb")return (d.num||"")+" · "+(d.itens||[]).length+" item(ns)"+(d.nf?" · NF "+d.nf:"")+(d.forn?" · "+d.forn:"");if(p.tipo==="topico")return d.nome||"";if(p.tipo==="atividade"){const t=topicos.find(y=>y.id===d.topicoId);return (t?t.nome+" > ":"")+d.nome+" · "+dBR(d.inicio)+" a "+dBR(d.fim)}if(p.tipo==="alim"){const a=atividades.find(y=>y.id===d.atividadeId)||{nome:"(subtópico)"};return a.nome+" · "+d.pct+"% em "+dBR(d.data)+(d.nota?" · "+d.nota:"")}if(p.tipo==="rdo")return "RDO de "+dBR(d.data)+" · "+(d.equipes||[]).length+" equipe(s)";if(p.tipo==="edobra"){const x=obras.find(y=>y.id===d.obraId)||{};return (x.nome||"")+" → "+d.nome+(d.local?" · "+d.local:"")}if(p.tipo==="edicao"){const x=rawM.find(y=>y.id===d.matId)||{};return (x.nome||"")+" ("+(x.unidade||"")+") → "+d.nome+" ("+d.unidade+")"+(d.categoria&&d.categoria!==x.categoria?" · categoria: "+d.categoria:"")}return (d.nome||"")+(d.email?" · "+d.email:"")+(p.tipo==="usuario"?" · pediu acesso como "+(d.tipo==="cliente"?"cliente":"equipe"):"")}
+function descP(p){const d=p.dados||{};if(p.tipo==="entrada"||p.tipo==="saida"){const x=rawM.find(y=>y.id===d.matId)||{nome:"(material)",unidade:""};return fmt(d.qtd)+" "+x.unidade+" · "+x.nome}if(p.tipo==="receb")return (d.num||"")+" · "+(d.itens||[]).length+" item(ns)"+(d.nf?" · NF "+d.nf:"")+(d.forn?" · "+d.forn:"");if(p.tipo==="topico")return d.nome||"";if(p.tipo==="atividade"){const t=topicos.find(y=>y.id===d.topicoId);return (t?t.nome+" > ":"")+d.nome+" · "+(d.inicio&&d.fim?dBR(d.inicio)+" a "+dBR(d.fim):"datas a definir")}if(p.tipo==="alim"){const a=atividades.find(y=>y.id===d.atividadeId)||{nome:"(subtópico)"};return a.nome+" · "+d.pct+"% em "+dBR(d.data)+(d.nota?" · "+d.nota:"")}if(p.tipo==="rdo")return "RDO de "+dBR(d.data)+" · "+(d.equipes||[]).length+" equipe(s)";if(p.tipo==="edobra"){const x=obras.find(y=>y.id===d.obraId)||{};return (x.nome||"")+" → "+d.nome+(d.local?" · "+d.local:"")}if(p.tipo==="edicao"){const x=rawM.find(y=>y.id===d.matId)||{};return (x.nome||"")+" ("+(x.unidade||"")+") → "+d.nome+" ("+d.unidade+")"+(d.categoria&&d.categoria!==x.categoria?" · categoria: "+d.categoria:"")}return (d.nome||"")+(d.email?" · "+d.email:"")+(p.tipo==="usuario"?" · pediu acesso como "+(d.tipo==="cliente"?"cliente":"equipe"):"")}
 function renderAprov(){
   if(!eu)return;const m=mestre(),pend=pedidos.filter(p=>p.status==="pendente").length;
   $("#n-aprov .lb").textContent=m?"Aprovações":"Meus pedidos";$("#n-aprov .badge").textContent=m&&pend?pend:"";$("#ap-t").textContent=m?"Pedidos para aprovar":"Meus pedidos";
@@ -1395,30 +1395,33 @@ const p2=n=>String(n).padStart(2,"0");
 const U=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
 const dias=(a,b)=>Math.round(U(a)-U(b));
 const addD=(s,n)=>{const t=new Date((U(s)+n)*864e5);return t.getUTCFullYear()+"-"+p2(t.getUTCMonth()+1)+"-"+p2(t.getUTCDate())};
-const dur=a=>Math.max(1,dias(a.fim,a.inicio)+1);
+/* sem: subtópico com datas a definir (não entra no cálculo do avanço geral) */
+const sem=a=>!a.inicio||!a.fim;
+const dur=a=>sem(a)?0:Math.max(1,dias(a.fim,a.inicio)+1);
+const ord=(p,q)=>(sem(p)-sem(q))||(p.inicio<q.inicio?-1:p.inicio>q.inicio?1:p.nome.localeCompare(q.nome));
 const alims=a=>(a.alim||[]).slice().sort((x,y)=>x.data<y.data?-1:x.data>y.data?1:(x.ts||0)-(y.ts||0));
 const progEm=(a,ref)=>{let p=0;for(const f of alims(a)){if(f.data<=ref)p=f.pct;else break}return p};
 const atual=a=>{const l=alims(a);return l.length?l[l.length-1].pct:0};
 /* previsto: avanço esperado até a data, linear entre início e fim, contando só dias já completos */
-const previsto=(a,ref)=>ref<a.inicio?0:Math.min(100,dias(ref,a.inicio)/dur(a)*100);
-const status=(a,ref)=>{const p=progEm(a,ref);if(p>=100)return"concluida";if(ref<a.inicio&&p===0)return"futura";return p<previsto(a,ref)-1e-9?"atraso":"emdia"};
+const previsto=(a,ref)=>sem(a)||ref<a.inicio?0:Math.min(100,dias(ref,a.inicio)/dur(a)*100);
+const status=(a,ref)=>{const p=progEm(a,ref);if(p>=100)return"concluida";if(sem(a))return"aprogramar";if(ref<a.inicio&&p===0)return"futura";return p<previsto(a,ref)-1e-9?"atraso":"emdia"};
 const conclusao=a=>{const f=alims(a).find(x=>x.pct>=100);return f?f.data:""};
 const agrega=(ats,ref)=>{let t=0,r=0,pv=0;ats.forEach(a=>{const w=dur(a);t+=w;r+=w*progEm(a,ref);pv+=w*previsto(a,ref)});return{real:t?r/t:0,prev:t?pv/t:0,n:ats.length}};
-const statusAgg=(ats,ref)=>{if(!ats.length)return"vazio";const g=agrega(ats,ref);if(ats.every(a=>status(a,ref)==="concluida"))return"concluida";if(ats.every(a=>status(a,ref)==="futura"))return"futura";return g.real<g.prev-1e-9?"atraso":"emdia"};
-const contagem=(ats,ref)=>{const c={concluida:0,emdia:0,atraso:0,futura:0};ats.forEach(a=>c[status(a,ref)]++);return c};
+const statusAgg=(ats,ref)=>{if(!ats.length)return"vazio";const g=agrega(ats,ref);if(ats.every(a=>status(a,ref)==="concluida"))return"concluida";const d=ats.filter(a=>!sem(a));if(!d.length)return"aprogramar";if(d.every(a=>status(a,ref)==="futura"))return"futura";return g.real<g.prev-1e-9?"atraso":"emdia"};
+const contagem=(ats,ref)=>{const c={concluida:0,emdia:0,atraso:0,futura:0,aprogramar:0};ats.forEach(a=>c[status(a,ref)]++);return c};
 /* série diária do avanço geral (real x previsto) entre de e ate, no máximo mx pontos */
 const serie=(ats,de,ate,mx)=>{const n=Math.max(0,dias(ate,de)),ds=[];for(let i=0;i<=n;i++)ds.push(addD(de,i));
   let s=ds;if(ds.length>(mx||60)){const k=(mx||60)-1;s=[];for(let i=0;i<=k;i++)s.push(ds[Math.round(i*(ds.length-1)/k)])}
   return s.map(d=>{const g=agrega(ats,d);return{d,real:g.real,prev:g.prev}})};
-const ST={concluida:["Concluída","#1B7550"],emdia:["Em dia","#1B7550"],atraso:["Em atraso","#A8321F"],futura:["Não iniciada","#627392"]};
-return{U,dias,addD,dur,alims,progEm,atual,previsto,status,conclusao,agrega,statusAgg,contagem,serie,ST}})();
+const ST={concluida:["Concluída","#1B7550"],emdia:["Em dia","#1B7550"],atraso:["Em atraso","#A8321F"],futura:["Não iniciada","#627392"],aprogramar:["A programar","#627392"]};
+return{U,dias,addD,dur,sem,ord,alims,progEm,atual,previsto,status,conclusao,agrega,statusAgg,contagem,serie,ST}})();
 
 /* RELATÓRIO PDF DA OBRA. D = {obra:{nome,local}, de, ate, ref, por, opc:{crono,estoque,rdo,fotos},
    topicos:[], atividades:[], movs:[], mats:{id:{nome,unidade,codigo}}, saldoFim:{id:n}, rdos:[], fotos:{id:dataURL}} */
 function montaRelatorio(D,logo){
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"}),C=CRL,L=14,R=196,W=R-L;
   const NAV=[31,55,99],GOLD=[230,185,82],GOLDD=[150,110,20],LT=[232,237,246],LN=[200,205,215],INK=[30,30,30],GRY=[98,115,146];
-  const COR={concluida:[18,84,58],emdia:[46,139,98],atraso:[168,50,31],futura:[150,160,178]},TXC={concluida:[18,84,58],emdia:[46,139,98],atraso:[168,50,31],futura:GRY},ROT={concluida:"Concluída",emdia:"Em dia",atraso:"Em atraso",futura:"Não iniciada"};
+  const COR={concluida:[18,84,58],emdia:[46,139,98],atraso:[168,50,31],futura:[150,160,178],aprogramar:[205,211,223]},TXC={concluida:[18,84,58],emdia:[46,139,98],atraso:[168,50,31],futura:GRY,aprogramar:GRY},ROT={concluida:"Concluída",emdia:"Em dia",atraso:"Em atraso",futura:"Não iniciada",aprogramar:"A programar"};
   const ref=D.ref,de=D.de,ate=D.ate,ats=D.atividades||[],tops=D.topicos||[],opc=D.opc,o=k=>opc[k]!==false;
   let y=44;
   const txt=(c,st,sz)=>{doc.setTextColor(...c);doc.setFont("helvetica",st);doc.setFontSize(sz)};
@@ -1472,15 +1475,15 @@ function montaRelatorio(D,logo){
     sec("CRONOGRAMA E AVANÇO FÍSICO");
     if(!ats.length)vazio("Nenhum subtópico do cronograma neste período.");else{
       const grp=tops.map(t=>({t,l:ats.filter(a=>a.topicoId===t.id)})).filter(x=>x.l.length),orf=ats.filter(a=>!tops.some(t=>t.id===a.topicoId));if(orf.length)grp.push({t:{id:"",nome:"Sem tópico"},l:orf});
-      if(o("cBarras")||o("cRosca")||o("cEvol")||o("cTabela"))nota("Barra: avanço real. Marca vertical: avanço previsto até a data (linear entre início e fim). Verde: em acordo com o previsto. Vermelho: em atraso. Evolução: pontos percentuais ganhos no período.");
+      if(o("cBarras")||o("cRosca")||o("cEvol")||o("cTabela"))nota("Barra: avanço real. Marca vertical: avanço previsto até a data (linear entre início e fim). Verde: em acordo com o previsto. Vermelho: em atraso. Evolução: pontos percentuais ganhos no período."+(cnt.aprogramar?" Subtópicos sem datas ficam como “A programar” e não entram no cálculo do avanço geral.":""));
       if(o("cBarras")){sub("Avanço físico por tópico");
       grp.forEach(x=>{const a=C.agrega(x.l,ref),st=C.statusAgg(x.l,ref);need(9);txt(INK,"bold",8.8);doc.text(fit(x.t.nome,63),L,y+4.8);barra(L+66,y+1.2,90,5,a.real,a.prev,COR[st]||COR.emdia);txt(TXC[st]||INK,"bold",9);doc.text(pc(a.real),R,y+5.2,{align:"right"});y+=8.6});
       y+=3;}
       /* rosca de situação + destaques de atraso */
       if(o("cRosca")){need(50);const y0=y,cx=L+22,cy=y0+23,r1=20,r2=12,tot=ats.length;let a0=0;
-      [["concluida",cnt.concluida],["emdia",cnt.emdia],["atraso",cnt.atraso],["futura",cnt.futura]].forEach(([k,n])=>{if(n>0){const a1=a0+n/tot*2*Math.PI;ring(cx,cy,r1,r2,a0,n===tot?a0+2*Math.PI-1e-4:a1,COR[k]);a0=a1}});
+      [["concluida",cnt.concluida],["emdia",cnt.emdia],["atraso",cnt.atraso],["futura",cnt.futura],["aprogramar",cnt.aprogramar]].forEach(([k,n])=>{if(n>0){const a1=a0+n/tot*2*Math.PI;ring(cx,cy,r1,r2,a0,n===tot?a0+2*Math.PI-1e-4:a1,COR[k]);a0=a1}});
       txt(NAV,"bold",15);doc.text(String(tot),cx,cy+1,{align:"center"});txt(GRY,"normal",7);doc.text("subtópicos",cx,cy+5,{align:"center"});
-      let ly=y0+8;[["concluida",cnt.concluida],["emdia",cnt.emdia],["atraso",cnt.atraso],["futura",cnt.futura]].forEach(([k,n])=>{doc.setFillColor(...COR[k]);doc.rect(L+47,ly-2.6,3.4,3.4,"F");txt(INK,"normal",9);const w0=doc.getTextWidth(ROT[k]+": ");doc.text(ROT[k]+": ",L+53,ly);txt(TXC[k],"bold",9);doc.text(String(n),L+53+w0,ly);ly+=7.2});
+      let ly=y0+8;[["concluida",cnt.concluida],["emdia",cnt.emdia],["atraso",cnt.atraso],["futura",cnt.futura],["aprogramar",cnt.aprogramar]].forEach(([k,n])=>{doc.setFillColor(...COR[k]);doc.rect(L+47,ly-2.6,3.4,3.4,"F");txt(INK,"normal",9);const w0=doc.getTextWidth(ROT[k]+": ");doc.text(ROT[k]+": ",L+53,ly);txt(TXC[k],"bold",9);doc.text(String(n),L+53+w0,ly);ly+=7.2});
       const at=ats.filter(a=>C.status(a,ref)==="atraso").map(a=>({a,d:C.previsto(a,ref)-C.progEm(a,ref)})).sort((p,q)=>q.d-p.d).slice(0,5);
       txt(NAV,"bold",9.5);doc.text("Atenção: subtópicos em atraso",L+96,y0+6);
       if(!at.length){txt(COR.emdia,"normal",9);doc.text("Nenhum subtópico em atraso.",L+96,y0+13)}else{let ay=y0+13;at.forEach(({a})=>{txt(INK,"bold",8.5);doc.text(fit(a.nome,60),L+96,ay);txt(GRY,"normal",8);doc.text("real "+pc(C.progEm(a,ref))+" · previsto "+pc(C.previsto(a,ref))+" · fim "+dBR(a.fim),L+96,ay+3.8);ay+=8.4})}
@@ -1500,11 +1503,11 @@ function montaRelatorio(D,logo){
       const hdr=()=>{doc.setFillColor(...LT);doc.rect(L,y,W,7,"F");txt(NAV,"bold",8.5);let x=L;cols.forEach(c=>{doc.text(c.t,x+2,y+4.8);x+=c.w});y+=7};
       grp.forEach(x=>{const a=C.agrega(x.l,ref),st=C.statusAgg(x.l,ref);need(30);
         doc.setFillColor(...NAV);doc.rect(L,y,W,6.5,"F");txt([255,255,255],"bold",9);doc.text(fit(x.t.nome,110),L+2,y+4.5);txt(st==="atraso"?[255,190,175]:[190,235,210],"bold",8.5);doc.text(pc(a.real)+" (previsto "+pc(a.prev)+")",R-2,y+4.5,{align:"right"});y+=6.5;hdr();
-        x.l.slice().sort((p,q)=>p.inicio<q.inicio?-1:p.inicio>q.inicio?1:p.nome.localeCompare(q.nome)).forEach(t=>{
+        x.l.slice().sort(C.ord).forEach(t=>{
           const st2=C.status(t,ref),pr=C.progEm(t,ref),pv=C.previsto(t,ref),var0=pr-C.progEm(t,C.addD(de,-1));
           txt(INK,"bold",8.8);const nl=doc.splitTextToSize(t.nome,cols[0].w-4),h=Math.max(8.6,nl.length*3.8+3.4);
           if(y+h>282){doc.addPage();y=18;hdr()}
-          txt(INK,"bold",8.8);doc.text(nl,L+2,y+4.6);txt(INK,"normal",8.8);doc.text(dBR(t.inicio),L+cols[0].w+2,y+4.6);doc.text(dBR(t.fim),L+cols[0].w+cols[1].w+2,y+4.6);
+          txt(INK,"bold",8.8);doc.text(nl,L+2,y+4.6);txt(INK,"normal",8.8);doc.text(C.sem(t)?"a definir":dBR(t.inicio),L+cols[0].w+2,y+4.6);doc.text(C.sem(t)?"a definir":dBR(t.fim),L+cols[0].w+cols[1].w+2,y+4.6);
           const bx=L+cols[0].w+cols[1].w+cols[2].w+2;barra(bx,y+2.6,36,3.6,pr,pv,COR[st2]);txt(INK,"bold",8.8);doc.text(pc(pr),bx+38.5,y+5.6);
           txt(var0>0?COR.emdia:GRY,"normal",8.5);doc.text((var0>0?"+":"")+Math.round(var0)+" p.p.",L+cols[0].w+cols[1].w+cols[2].w+cols[3].w+2,y+4.6);
           txt(TXC[st2],"bold",8.5);doc.text(ROT[st2],L+W-cols[5].w+2,y+4.6);
@@ -1589,10 +1592,10 @@ const tsData=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMo
 function crReset(){crAberto="";crForm=null;crDel="";const f=$("#ct-f");if(f)f.hidden=true}
 function crBarra(real,prev,st,h){return `<div class="pb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(real)}" style="height:${h||12}px"><i style="width:${Math.min(100,Math.max(0,real))}%;background:${crCor(st)}"></i>${prev>0&&prev<100?`<u style="left:${prev}%" title="Previsto até hoje: ${Math.round(prev)}%"></u>`:""}</div>`}
 function crAtiHtml(a){const ref=hoje(),st=CRL.status(a,ref),pr=CRL.progEm(a,ref),pv=CRL.previsto(a,ref),ab=crAberto===a.id,c=cliente(),M=mestre(),al=CRL.alims(a).slice().reverse();
-  return `<div class="cat" data-at="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${ab}"><div class="cah"><b>${esc(a.nome)}</b><span class="tag cs" style="background:${crCor(st)}">${CRL.ST[st][0]}</span></div><div class="sub">${dBR(a.inicio)} a ${dBR(a.fim)} · ${CRL.dur(a)} dia${CRL.dur(a)===1?"":"s"}</div><div class="cbar">${crBarra(pr,pv,st,12)}<strong>${pcs(pr)}</strong></div>`
-  +(ab?`<div class="cdet">${a.descricao?`<div class="sub" style="white-space:pre-wrap;margin:8px 0 4px">${esc(a.descricao)}</div>`:""}<div class="sub">Previsto até hoje: ${pcs(pv)}${st==="concluida"&&CRL.conclusao(a)?" · concluída em "+dBR(CRL.conclusao(a)):""}</div><div style="font-weight:700;margin-top:10px">Alimentações</div>`
+  return `<div class="cat" data-at="${esc(a.id)}" role="button" tabindex="0" aria-expanded="${ab}"><div class="cah"><b>${esc(a.nome)}</b><span class="tag cs" style="background:${crCor(st)}">${CRL.ST[st][0]}</span></div><div class="sub">${CRL.sem(a)?"Datas a definir":dBR(a.inicio)+" a "+dBR(a.fim)+" · "+CRL.dur(a)+" dia"+(CRL.dur(a)===1?"":"s")}</div><div class="cbar">${crBarra(pr,pv,st,12)}<strong>${pcs(pr)}</strong></div>`
+  +(ab?`<div class="cdet">${a.descricao?`<div class="sub" style="white-space:pre-wrap;margin:8px 0 4px">${esc(a.descricao)}</div>`:""}<div class="sub">${CRL.sem(a)?"Sem datas: não entra no avanço geral."+(c?"":M?" Toque em Editar e defina as datas para registrar o avanço.":" Aguarde a definição das datas."):"Previsto até hoje: "+pcs(pv)}${st==="concluida"&&CRL.conclusao(a)?" · concluída em "+dBR(CRL.conclusao(a)):""}</div><div style="font-weight:700;margin-top:10px">Alimentações</div>`
    +(al.length?al.map(f=>`<div class="alm"><div style="min-width:0"><b>${dBR(f.data)}</b> · ${pcs(f.pct)}${f.nota?" · "+esc(f.nota):""}<div class="sub">${esc(f.por||"")}</div></div>${M?`<button data-fd="${esc(a.id)}" data-ft="${esc(f.ts)}" data-fx="${esc(f.data)}" aria-label="Excluir esta alimentação">${crDel==="f"+f.ts?"Excluir?":"×"}</button>`:""}</div>`).join(""):`<div class="sub">Nenhuma alimentação registrada ainda.</div>`)
-   +`<div class="acts">${c?"":`<button class="i" data-fa="${esc(a.id)}">Alimentar</button>`}${M?`<button class="e" data-ae="${esc(a.id)}">Editar</button><button class="o" data-ax="${esc(a.id)}">${crDel==="a"+a.id?"Confirmar exclusão":"Excluir"}</button>`:""}</div></div>`:"")+`</div>`}
+   +`<div class="acts">${c||CRL.sem(a)?"":`<button class="i" data-fa="${esc(a.id)}">Alimentar</button>`}${M?`<button class="e" data-ae="${esc(a.id)}">Editar</button><button class="o" data-ax="${esc(a.id)}">${crDel==="a"+a.id?"Confirmar exclusão":"Excluir"}</button>`:""}</div></div>`:"")+`</div>`}
 function renderCrono(){
   const ob=obras.find(b=>b.id===ativa),on=$("#rel-ob");if(on)on.textContent=ob?"Obra: "+ob.nome:"Nenhuma obra selecionada";if(typeof relTops==="function")relTops();
   document.querySelectorAll("#ob-seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.os===obSeg)));
@@ -1603,9 +1606,9 @@ function renderCrono(){
   if(!ativa){$("#ct-res").innerHTML="";$("#ct-lista").innerHTML=`<div class="empty">${restrito()?"Nenhuma obra liberada para o seu acesso.":"Cadastre ou escolha uma obra primeiro."}</div>`;return}
   if(crErro&&!tops.length&&!ats.length){$("#ct-res").innerHTML="";$("#ct-lista").innerHTML=`<div class="empty">Não foi possível carregar o cronograma. Confira a internet e recarregue a página.</div>`;return}
   const g=CRL.agrega(ats,ref),gs=ats.length?CRL.statusAgg(ats,ref):"vazio",cn=CRL.contagem(ats,ref);
-  $("#ct-res").innerHTML=ats.length?`<div class="sec"><div class="cth" style="margin-top:12px"><b>Avanço geral da obra</b><span style="color:${crCor(gs)}">${pcs(g.real)}</span></div>${crBarra(g.real,g.prev,gs,14)}<div class="sub" style="margin-top:6px">Previsto até hoje: ${pcs(g.prev)} · ${ats.length} subtópico${ats.length===1?"":"s"}: ${cn.concluida} concluído${cn.concluida===1?"":"s"}, ${cn.emdia} em dia, ${cn.atraso} em atraso, ${cn.futura} não iniciado${cn.futura===1?"":"s"}</div><div class="sub" style="margin-top:4px;font-size:12.5px">Barra: avanço real. Marca vertical: avanço previsto para hoje. Verde: em acordo com o previsto. Vermelho: em atraso.</div></div>`:"";
-  $("#ct-lista").innerHTML=tops.length?tops.map(t=>{const l=ats.filter(a=>a.topicoId===t.id).sort((p,q)=>p.inicio<q.inicio?-1:p.inicio>q.inicio?1:p.nome.localeCompare(q.nome)),ag=CRL.agrega(l,ref),ts=CRL.statusAgg(l,ref),na=l.filter(a=>CRL.status(a,ref)==="atraso").length;
-    return `<div class="sec ct"><div class="cth"><b>${esc(t.nome)}</b>${l.length?`<span style="color:${crCor(ts)}">${pcs(ag.real)}</span>`:""}</div>${t.descricao?`<div class="sub">${esc(t.descricao)}</div>`:""}${l.length?crBarra(ag.real,ag.prev,ts,10):""}<div class="sub" style="margin-bottom:4px">${l.length} subtópico${l.length===1?"":"s"}${na?` · <b style="color:var(--out)">${na} em atraso</b>`:""}</div>${l.map(crAtiHtml).join("")}${l.length?"":`<div class="sub" style="padding:8px 0">Nenhum subtópico neste tópico ainda.</div>`}`
+  $("#ct-res").innerHTML=ats.length?`<div class="sec"><div class="cth" style="margin-top:12px"><b>Avanço geral da obra</b><span style="color:${crCor(gs)}">${pcs(g.real)}</span></div>${crBarra(g.real,g.prev,gs,14)}<div class="sub" style="margin-top:6px">Previsto até hoje: ${pcs(g.prev)} · ${ats.length} subtópico${ats.length===1?"":"s"}: ${cn.concluida} concluído${cn.concluida===1?"":"s"}, ${cn.emdia} em dia, ${cn.atraso} em atraso, ${cn.futura} não iniciado${cn.futura===1?"":"s"}${cn.aprogramar?`, ${cn.aprogramar} a programar`:""}</div><div class="sub" style="margin-top:4px;font-size:12.5px">Barra: avanço real. Marca vertical: avanço previsto para hoje. Verde: em acordo com o previsto. Vermelho: em atraso.</div></div>`:"";
+  $("#ct-lista").innerHTML=tops.length?tops.map(t=>{const l=ats.filter(a=>a.topicoId===t.id).sort(CRL.ord),ag=CRL.agrega(l,ref),ts=CRL.statusAgg(l,ref),na=l.filter(a=>CRL.status(a,ref)==="atraso").length,np=l.filter(a=>CRL.status(a,ref)==="aprogramar").length;
+    return `<div class="sec ct"><div class="cth"><b>${esc(t.nome)}</b>${l.length?`<span style="color:${crCor(ts)}">${pcs(ag.real)}</span>`:""}</div>${t.descricao?`<div class="sub">${esc(t.descricao)}</div>`:""}${l.length?crBarra(ag.real,ag.prev,ts,10):""}<div class="sub" style="margin-bottom:4px">${l.length} subtópico${l.length===1?"":"s"}${na?` · <b style="color:var(--out)">${na} em atraso</b>`:""}${np?` · ${np} a programar`:""}</div>${l.map(crAtiHtml).join("")}${l.length?"":`<div class="sub" style="padding:8px 0">Nenhum subtópico neste tópico ainda.</div>`}`
       +(c?"":`<div class="acts"><button class="i" data-ta="${esc(t.id)}">+ Subtópico</button>${M?`<button class="e" data-te="${esc(t.id)}">Editar</button><button class="o" data-td="${esc(t.id)}">${crDel==="t"+t.id?"Confirmar exclusão":"Excluir"}</button>`:""}</div>`)+`</div>`}).join(""):`<div class="empty">Nenhum tópico no cronograma ainda.${c?"":" Use “+ Novo tópico” acima."}</div>`}
 $("#ob-seg").addEventListener("click",e=>{const b=e.target.closest("button[data-os]");if(!b)return;obSeg=b.dataset.os;renderCrono()});
 function crAbre(k,id,ctx){
@@ -1614,14 +1617,14 @@ function crAbre(k,id,ctx){
   if(k==="top"){const t=id?topicos.find(x=>x.id===id):null;
     f.innerHTML=`<h2>${t?"Editar tópico":"Novo tópico"}</h2><div class="sub">Tópico principal: o ramo geral da atividade, como Estrutura, Alvenaria ou Instalações.</div><label for="ct-tn">Nome do tópico</label><input id="ct-tn" maxlength="80" placeholder="Ex.: ESTRUTURA" value="${esc(t?t.nome:"")}"><label for="ct-td">Descrição (opcional)</label><textarea id="ct-td" rows="2" maxlength="300">${esc(t?t.descricao||"":"")}</textarea>${bt}`}
   else if(k==="ati"){const a=id?atividades.find(x=>x.id===id):null,tp=a?a.topicoId:(ctx&&ctx.topicoId)||"";
-    f.innerHTML=`<h2>${a?"Editar subtópico":"Novo subtópico"}</h2><div class="sub">Subtópico: a atividade em execução dentro de um tópico.</div><label for="ct-at">Tópico</label><select id="ct-at">${tops.map(t=>`<option value="${esc(t.id)}"${t.id===tp?" selected":""}>${esc(t.nome)}</option>`).join("")}</select><label for="ct-an">Nome do subtópico</label><input id="ct-an" maxlength="120" placeholder="Ex.: Alvenaria do 3º pavimento" value="${esc(a?a.nome:"")}"><label for="ct-ad">Descrição (opcional)</label><textarea id="ct-ad" rows="3" maxlength="500">${esc(a?a.descricao||"":"")}</textarea><div class="g2"><div><label for="ct-ai">Início previsto</label><input type="date" id="ct-ai" value="${esc(a?a.inicio:hoje())}"></div><div><label for="ct-af">Fim previsto</label><input type="date" id="ct-af" value="${esc(a?a.fim:"")}"></div></div>${bt}`}
+    f.innerHTML=`<h2>${a?"Editar subtópico":"Novo subtópico"}</h2><div class="sub">Subtópico: a atividade em execução dentro de um tópico.</div><label for="ct-at">Tópico</label><select id="ct-at">${tops.map(t=>`<option value="${esc(t.id)}"${t.id===tp?" selected":""}>${esc(t.nome)}</option>`).join("")}</select><label for="ct-an">Nome do subtópico</label><input id="ct-an" maxlength="120" placeholder="Ex.: Alvenaria do 3º pavimento" value="${esc(a?a.nome:"")}"><label for="ct-ad">Descrição (opcional)</label><textarea id="ct-ad" rows="3" maxlength="500">${esc(a?a.descricao||"":"")}</textarea><label class="chkl" style="margin-top:10px"><input type="checkbox" id="ct-asem"${a&&CRL.sem(a)?" checked":""}> Datas a definir (ainda não programado)</label><div class="g2" id="ct-dts"${a&&CRL.sem(a)?' style="display:none"':""}><div><label for="ct-ai">Início previsto</label><input type="date" id="ct-ai" value="${esc(a?a.inicio||"":hoje())}"></div><div><label for="ct-af">Fim previsto</label><input type="date" id="ct-af" value="${esc(a?a.fim||"":"")}"></div></div>${bt}`}
   else{const a=atividades.find(x=>x.id===id);if(!a)return;const ref=hoje(),pr=CRL.atual(a);
     f.innerHTML=`<h2>Alimentar: ${esc(a.nome)}</h2><div class="sub">Atual: ${pcs(pr)} · previsto até hoje: ${pcs(CRL.previsto(a,ref))} · ${dBR(a.inicio)} a ${dBR(a.fim)}</div><label for="ct-fd">Data da alimentação</label><input type="date" id="ct-fd" value="${ref}" max="${ref}"><label for="ct-fpn">Progresso concluído (%)</label><div class="pgf"><input type="range" id="ct-fp" min="0" max="100" step="1" value="${pr}" aria-label="Progresso em porcentagem (barra)"><div class="pgn"><input type="number" id="ct-fpn" inputmode="numeric" min="0" max="100" step="1" value="${pr}" aria-label="Progresso em porcentagem (digitar)"><span aria-hidden="true">%</span></div></div><label for="ct-fn">O que foi executado (opcional)</label><textarea id="ct-fn" rows="3" maxlength="400" placeholder="Ex.: Elevação da alvenaria até a 7ª fiada"></textarea>${bt.replace("Salvar","Registrar alimentação")}`}
   f.scrollIntoView({block:"start"});const p=f.querySelector("input:not([type=range]),select,textarea");if(p&&k!=="ali")p.focus()}
 const crPct=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?Math.round(n):NaN};
 $("#ct-f").addEventListener("input",e=>{const t=e.target;if(t.id==="ct-fp"){const n=$("#ct-fpn");n.value=t.value;n.removeAttribute("aria-invalid")}
   else if(t.id==="ct-fpn"&&t.value!==""){const n=crPct(t.value);if(n>=0&&n<=100){$("#ct-fp").value=n;t.removeAttribute("aria-invalid")}else t.setAttribute("aria-invalid","true")}else if(t.id==="ct-fpn")t.removeAttribute("aria-invalid")});
-$("#ct-f").addEventListener("change",e=>{const t=e.target;if(t.id!=="ct-fpn")return;const n=crPct(t.value);
+$("#ct-f").addEventListener("change",e=>{const t=e.target;if(t.id==="ct-asem"){$("#ct-dts").style.display=t.checked?"none":"";return}if(t.id!=="ct-fpn")return;const n=crPct(t.value);
   if(t.value===""||isNaN(n)){t.value=$("#ct-fp").value;t.removeAttribute("aria-invalid")}
   else if(n<0||n>100){t.setAttribute("aria-invalid","true");aviso("O progresso deve ficar entre 0 e 100%.")}
   else{t.value=n;$("#ct-fp").value=n;t.removeAttribute("aria-invalid")}});
@@ -1632,8 +1635,8 @@ $("#ct-f").addEventListener("click",async e=>{const b=e.target.closest("button")
     if(crTop().some(t=>t.id!==id&&t.nome.toLowerCase()===n.toLowerCase()))return aviso("Já existe um tópico com esse nome nesta obra.");
     if(id){await db.collection("topicos").doc(id).update({nome:n,descricao:d,editadoPor:eu.nome,editadoEm:Date.now()});aviso("Tópico atualizado.");crFecha()}
     else if(await enviar("topico",{nome:n,descricao:d},"Tópico criado."))crFecha()}
-  else if(k==="ati"){const tp=$("#ct-at").value,n=$("#ct-an").value.trim().replace(/\s+/g," "),d=$("#ct-ad").value.trim(),ini=$("#ct-ai").value,fim=$("#ct-af").value;
-    if(!tp)return aviso("Escolha o tópico.");if(!n)return aviso("Informe o nome do subtópico.");if(!ini||!fim)return aviso("Informe as datas de início e fim.");if(fim<ini)return aviso("A data final não pode ser anterior à data inicial.");
+  else if(k==="ati"){const tp=$("#ct-at").value,n=$("#ct-an").value.trim().replace(/\s+/g," "),d=$("#ct-ad").value.trim(),sem0=$("#ct-asem").checked,ini=sem0?"":$("#ct-ai").value,fim=sem0?"":$("#ct-af").value;
+    if(!tp)return aviso("Escolha o tópico.");if(!n)return aviso("Informe o nome do subtópico.");if(!sem0&&(!ini||!fim))return aviso("Informe as datas de início e fim, ou marque “Datas a definir”.");if(!sem0&&fim<ini)return aviso("A data final não pode ser anterior à data inicial.");if(sem0&&id){const a0=atividades.find(x=>x.id===id);if(a0&&(a0.alim||[]).length)return aviso("Este subtópico já tem avanço registrado. Mantenha as datas.")}
     if(crAti().some(a=>a.id!==id&&a.topicoId===tp&&a.nome.toLowerCase()===n.toLowerCase()))return aviso("Já existe um subtópico com esse nome neste tópico.");
     if(id){await db.collection("atividades").doc(id).update({topicoId:tp,nome:n,descricao:d,inicio:ini,fim:fim,editadoPor:eu.nome,editadoEm:Date.now()});aviso("Subtópico atualizado.");crFecha()}
     else if(await enviar("atividade",{topicoId:tp,nome:n,descricao:d,inicio:ini,fim:fim},"Subtópico criado."))crFecha()}
@@ -1646,7 +1649,7 @@ $("#b-cta").onclick=()=>{if(!ativa)return aviso("Cadastre ou escolha uma obra pr
 $("#ct-lista").addEventListener("click",async e=>{const b=e.target.closest("button"),d=b?b.dataset:{};
   const conf=k=>{if(crDel!==k){crDel=k;renderCrono();return false}crDel="";return true};
   try{
-  if(d.fa){crAbre("ali",d.fa)}
+  if(d.fa){const a0=atividades.find(x=>x.id===d.fa);if(a0&&CRL.sem(a0))return aviso("Defina as datas do subtópico (Editar) para registrar o avanço.");crAbre("ali",d.fa)}
   else if(d.ae){crAbre("ati",d.ae)}
   else if(d.te){crAbre("top",d.te)}
   else if(d.ta){if(!crTop().length)return;crAbre("ati","",{topicoId:d.ta})}
@@ -1702,7 +1705,7 @@ async function gerarRelatorio(){
     const lg=obras[0]&&obras[0].id,om=x=>(x.obraId||lg)===ativa,mvAll=rawV.filter(om).sort((a,b)=>a.ts-b.ts),hj=hoje(),ref=ate>hj?hj:ate;
     const movs=mvAll.filter(m=>{const d=tsData(m.ts);return d>=de&&d<=ate}),saldoFim={};mvAll.filter(m=>tsData(m.ts)<=ate).forEach(m=>{saldoFim[m.matId]=(saldoFim[m.matId]||0)+(m.tipo==="entrada"?m.qtd:-m.qtd)});
     const rl=rdos.filter(r=>r.obraId===ativa&&r.data>=de&&r.data<=ate).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
-    const antes=CRL.addD(de,-1),incl=crAti().filter(a=>a.inicio<=ate&&!(CRL.progEm(a,antes)>=100&&!(a.alim||[]).some(f=>f.data>=de&&f.data<=ate)));
+    const antes=CRL.addD(de,-1),incl=crAti().filter(a=>(CRL.sem(a)||a.inicio<=ate)&&!(CRL.progEm(a,antes)>=100&&!(a.alim||[]).some(f=>f.data>=de&&f.data<=ate)));
     const fotos={};if(opc.fotos){const ids=[...new Set(rl.flatMap(r=>(r.equipes||[]).flatMap(e=>(e.fotos||[]).slice(0,4))))];let n=0;
       const lote=async()=>{while(ids.length){const id=ids.shift();const im=await getFoto(id);if(im)fotos[id]=im;n++;st.textContent="Carregando fotos dos RDOs… "+n}};
       const tot=ids.length;if(tot)st.textContent="Carregando fotos dos RDOs… 0 de "+tot;await Promise.all([lote(),lote(),lote(),lote()])}
