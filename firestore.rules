@@ -33,6 +33,9 @@ service cloud.firestore {
     match /movimentos/{id}  { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
     match /obras/{id}       { allow read: if active() && veObra(id); allow write: if master(); }
     match /rdos/{id}        { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
+    // Cronograma da obra (tópicos e subtópicos, com as alimentações dentro de cada subtópico): leitura como as demais coleções da obra; só o administrador grava.
+    match /topicos/{id}     { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
+    match /atividades/{id}  { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
 
     // Pedidos de aprovação e rascunhos de RDO. Clientes só consultam: não criam pedidos nem fotos.
     match /pedidos/{id} {
