@@ -67,6 +67,31 @@ service cloud.firestore {
       allow delete: if active() && equipe() && resource.data.dono == request.auth.uid;
     }
 
+    // Solicitações de compra (ERP, etapa 1): o solicitante vê as próprias e só as edita enquanto estão em rascunho ou devolvidas.
+    // Quem decide (aprovar, devolver, reprovar, cotação, pedido, recebimento) é o administrador.
+    match /solicitacoes/{id} {
+      allow read: if master() || (active() && equipe() && resource.data.solicitanteId == request.auth.uid && veObra(resource.data.obraId));
+      allow create: if master() || (active() && equipe() && request.resource.data.solicitanteId == request.auth.uid
+        && veObra(request.resource.data.obraId) && request.resource.data.status in ['rascunho', 'aguardando']);
+      allow update: if master() || (active() && equipe() && resource.data.solicitanteId == request.auth.uid
+        && request.resource.data.solicitanteId == request.auth.uid && request.resource.data.obraId == resource.data.obraId
+        && request.resource.data.num == resource.data.num
+        && ((resource.data.status in ['rascunho', 'devolvida']
+             && request.resource.data.status in [resource.data.status, 'aguardando', 'cancelada']
+             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'prioridade', 'dataNecessaria', 'local', 'obs', 'itens', 'anexos', 'hist', 'upd', 'enviadaEm', 'motivo']))
+            || (resource.data.status == 'aguardando' && request.resource.data.status == 'cancelada'
+             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'hist', 'upd', 'motivo']))));
+      allow delete: if master() || (active() && equipe() && resource.data.solicitanteId == request.auth.uid && resource.data.status == 'rascunho');
+    }
+    // Número sequencial das solicitações (SC-0001, SC-0002...): só aumenta de 1 em 1.
+    match /contadores/{id} {
+      allow read: if active() && equipe();
+      allow create: if master() || (active() && equipe() && id == 'solicitacao' && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1);
+      allow update: if master() || (active() && equipe() && id == 'solicitacao' && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1);
+    }
+    // Configurações gerais (lista de unidades de medida): todos leem, só o administrador grava.
+    match /config/{id} { allow read: if active(); allow write: if master(); }
+
     // Fotos (RDO e anexos): leitura só pelo endereço exato; sem listagem.
     match /fotos/{id} {
       allow get: if active();
