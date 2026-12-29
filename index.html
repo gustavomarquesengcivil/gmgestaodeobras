@@ -182,7 +182,7 @@ nav #n-mov{flex-grow:1.3}
 .alm{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}.alm button{flex:none;min-width:44px;height:44px;border:0;background:none;color:var(--out);font:inherit;font-weight:700;font-size:20px;cursor:pointer}
 .tag.cs{color:#fff;white-space:nowrap;flex:none}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.cs{color:#0B1A2E}}:root[data-theme="dark"] .tag.cs{color:#0B1A2E}
 .ctb{display:flex;gap:8px;margin:0 0 12px}.ctb .btn{margin-top:0;font-size:16px;min-height:50px}
-.fr{display:flex;gap:10px;align-items:center}.fr input[type=range]{flex:1;border:0;padding:0;min-height:44px;background:none;accent-color:var(--btn)}.fr input[type=number]{width:96px;flex:none;text-align:center;font-weight:700}
+.pgf{display:flex;gap:10px;align-items:center;width:100%;min-width:0}.pgf input[type=range]{flex:1 1 auto;width:auto;min-width:0;border:0;padding:0;min-height:44px;background:none;accent-color:var(--btn)}.pgf .pgn{flex:none;display:flex;align-items:center;gap:6px}.pgf input[type=number]{width:86px;flex:none;text-align:center;font-weight:700}.pgf .pgn span{font-weight:700;color:var(--mut)}.pgf input[aria-invalid=true]{border-color:var(--out);color:var(--out)}
 .rg{border-top:1px solid var(--line);margin-top:8px}.rgh{display:flex;align-items:center;justify-content:space-between;gap:10px}.rgh .chkl{flex:1;min-width:0}.rgd{padding:0 0 8px 8px;border-left:3px solid var(--acc);margin:0 0 8px 8px}.rgd .chkl{min-height:40px}.chkl:has(input:disabled){opacity:.5}
 .sc-th{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line);cursor:zoom-in;background:var(--bg)}
 .sc-th.big{width:100%;height:auto;max-height:70vh;object-fit:contain;cursor:zoom-out}
@@ -523,7 +523,7 @@ const chave=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 const LB={"#b-rdo":["Finalizar RDO","Finalizar e enviar para aprovação"],"#b-oed":["Salvar alterações","Enviar alteração para aprovação"],"#b-ed":["Salvar alterações","Enviar alteração para aprovação"],"#b-novo":["Salvar material","Enviar material para aprovação"],"#b-ent":["Confirmar entrada","Enviar entrada para aprovação"],"#b-sai":["Confirmar saída","Enviar saída para aprovação"],"#b-obra":["Salvar obra","Enviar obra para aprovação"]};
 let fbAuth=null,unsubs=[],cadastrando=false;
 const unsubAll=()=>{unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]};
-const BUILD="2026-12-29.5";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
+const BUILD="2026-12-29.6";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
 async function atualizarApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()}
 async function checaVersao(){try{const t=await fetch("index.html?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){if(document.body.classList.contains("out"))return void atualizarApp();$("#nv").hidden=false}}catch(e){}}
 $("#nv button").onclick=atualizarApp;setInterval(checaVersao,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,5000);
@@ -1616,9 +1616,15 @@ function crAbre(k,id,ctx){
   else if(k==="ati"){const a=id?atividades.find(x=>x.id===id):null,tp=a?a.topicoId:(ctx&&ctx.topicoId)||"";
     f.innerHTML=`<h2>${a?"Editar subtópico":"Novo subtópico"}</h2><div class="sub">Subtópico: a atividade em execução dentro de um tópico.</div><label for="ct-at">Tópico</label><select id="ct-at">${tops.map(t=>`<option value="${esc(t.id)}"${t.id===tp?" selected":""}>${esc(t.nome)}</option>`).join("")}</select><label for="ct-an">Nome do subtópico</label><input id="ct-an" maxlength="120" placeholder="Ex.: Alvenaria do 3º pavimento" value="${esc(a?a.nome:"")}"><label for="ct-ad">Descrição (opcional)</label><textarea id="ct-ad" rows="3" maxlength="500">${esc(a?a.descricao||"":"")}</textarea><div class="g2"><div><label for="ct-ai">Início previsto</label><input type="date" id="ct-ai" value="${esc(a?a.inicio:hoje())}"></div><div><label for="ct-af">Fim previsto</label><input type="date" id="ct-af" value="${esc(a?a.fim:"")}"></div></div>${bt}`}
   else{const a=atividades.find(x=>x.id===id);if(!a)return;const ref=hoje(),pr=CRL.atual(a);
-    f.innerHTML=`<h2>Alimentar: ${esc(a.nome)}</h2><div class="sub">Atual: ${pcs(pr)} · previsto até hoje: ${pcs(CRL.previsto(a,ref))} · ${dBR(a.inicio)} a ${dBR(a.fim)}</div><label for="ct-fd">Data da alimentação</label><input type="date" id="ct-fd" value="${ref}" max="${ref}"><label for="ct-fpn">Progresso concluído (%)</label><div class="fr"><input type="range" id="ct-fp" min="0" max="100" step="1" value="${pr}" aria-label="Progresso em porcentagem"><input type="number" id="ct-fpn" inputmode="numeric" min="0" max="100" value="${pr}"></div><label for="ct-fn">O que foi executado (opcional)</label><textarea id="ct-fn" rows="3" maxlength="400" placeholder="Ex.: Elevação da alvenaria até a 7ª fiada"></textarea>${bt.replace("Salvar","Registrar alimentação")}`}
+    f.innerHTML=`<h2>Alimentar: ${esc(a.nome)}</h2><div class="sub">Atual: ${pcs(pr)} · previsto até hoje: ${pcs(CRL.previsto(a,ref))} · ${dBR(a.inicio)} a ${dBR(a.fim)}</div><label for="ct-fd">Data da alimentação</label><input type="date" id="ct-fd" value="${ref}" max="${ref}"><label for="ct-fpn">Progresso concluído (%)</label><div class="pgf"><input type="range" id="ct-fp" min="0" max="100" step="1" value="${pr}" aria-label="Progresso em porcentagem (barra)"><div class="pgn"><input type="number" id="ct-fpn" inputmode="numeric" min="0" max="100" step="1" value="${pr}" aria-label="Progresso em porcentagem (digitar)"><span aria-hidden="true">%</span></div></div><label for="ct-fn">O que foi executado (opcional)</label><textarea id="ct-fn" rows="3" maxlength="400" placeholder="Ex.: Elevação da alvenaria até a 7ª fiada"></textarea>${bt.replace("Salvar","Registrar alimentação")}`}
   f.scrollIntoView({block:"start"});const p=f.querySelector("input:not([type=range]),select,textarea");if(p&&k!=="ali")p.focus()}
-$("#ct-f").addEventListener("input",e=>{const t=e.target;if(t.id==="ct-fp")$("#ct-fpn").value=t.value;else if(t.id==="ct-fpn"){const v=Math.max(0,Math.min(100,parseInt(t.value,10)||0));$("#ct-fp").value=v}});
+const crPct=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?Math.round(n):NaN};
+$("#ct-f").addEventListener("input",e=>{const t=e.target;if(t.id==="ct-fp"){const n=$("#ct-fpn");n.value=t.value;n.removeAttribute("aria-invalid")}
+  else if(t.id==="ct-fpn"&&t.value!==""){const n=crPct(t.value);if(n>=0&&n<=100){$("#ct-fp").value=n;t.removeAttribute("aria-invalid")}else t.setAttribute("aria-invalid","true")}else if(t.id==="ct-fpn")t.removeAttribute("aria-invalid")});
+$("#ct-f").addEventListener("change",e=>{const t=e.target;if(t.id!=="ct-fpn")return;const n=crPct(t.value);
+  if(t.value===""||isNaN(n)){t.value=$("#ct-fp").value;t.removeAttribute("aria-invalid")}
+  else if(n<0||n>100){t.setAttribute("aria-invalid","true");aviso("O progresso deve ficar entre 0 e 100%.")}
+  else{t.value=n;$("#ct-fp").value=n;t.removeAttribute("aria-invalid")}});
 function crFecha(){crForm=null;$("#ct-f").hidden=true}
 $("#ct-f").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!crForm)return;if(b.id==="ct-x")return crFecha();if(b.id!=="ct-ok")return;
   const {k,id}=crForm;b.disabled=true;try{
@@ -1631,7 +1637,7 @@ $("#ct-f").addEventListener("click",async e=>{const b=e.target.closest("button")
     if(crAti().some(a=>a.id!==id&&a.topicoId===tp&&a.nome.toLowerCase()===n.toLowerCase()))return aviso("Já existe um subtópico com esse nome neste tópico.");
     if(id){await db.collection("atividades").doc(id).update({topicoId:tp,nome:n,descricao:d,inicio:ini,fim:fim,editadoPor:eu.nome,editadoEm:Date.now()});aviso("Subtópico atualizado.");crFecha()}
     else if(await enviar("atividade",{topicoId:tp,nome:n,descricao:d,inicio:ini,fim:fim},"Subtópico criado."))crFecha()}
-  else{const dt=$("#ct-fd").value,pct=parseInt($("#ct-fpn").value,10);
+  else{const dt=$("#ct-fd").value,pct=crPct($("#ct-fpn").value);
     if(!dt)return aviso("Informe a data da alimentação.");if(dt>hoje())return aviso("A data da alimentação não pode ser futura.");if(!(pct>=0&&pct<=100))return aviso("Informe o progresso entre 0 e 100%.");
     if(await enviar("alim",{atividadeId:id,data:dt,pct:pct,nota:$("#ct-fn").value.trim()},"Alimentação registrada."))crFecha()}
   }catch(err){aviso((err&&err.message)||"Não foi possível salvar. Confira a internet e tente de novo.")}finally{b.disabled=false}});
