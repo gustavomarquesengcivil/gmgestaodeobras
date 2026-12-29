@@ -34,13 +34,13 @@ service cloud.firestore {
     match /obras/{id}       { allow read: if active() && veObra(id); allow write: if master(); }
     match /rdos/{id}        { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
 
-    // Pedidos de aprovação e rascunhos de RDO.
+    // Pedidos de aprovação e rascunhos de RDO. Clientes só consultam: não criam pedidos nem fotos.
     match /pedidos/{id} {
       allow read: if master() || (signed() && resource.data.por == request.auth.uid);
       allow create: if master() || (signed() && request.resource.data.por == request.auth.uid
         && ((request.resource.data.tipo == 'usuario' && request.resource.data.status == 'pendente')
-            || (active() && request.resource.data.status in ['pendente', 'rascunho'])));
-      allow update: if master() || (active() && resource.data.por == request.auth.uid
+            || (active() && equipe() && request.resource.data.status in ['pendente', 'rascunho'])));
+      allow update: if master() || (active() && equipe() && resource.data.por == request.auth.uid
         && resource.data.status == 'rascunho' && request.resource.data.status == 'rascunho'
         && request.resource.data.por == request.auth.uid);
       allow delete: if master() || (signed() && resource.data.por == request.auth.uid && resource.data.status == 'rascunho');
@@ -67,7 +67,7 @@ service cloud.firestore {
     // Fotos (RDO e anexos): leitura só pelo endereço exato; sem listagem.
     match /fotos/{id} {
       allow get: if active();
-      allow create: if active() && (master() || request.resource.data.por == request.auth.uid);
+      allow create: if active() && equipe() && (master() || request.resource.data.por == request.auth.uid);
       allow delete: if active() && (master() || resource.data.por == request.auth.uid);
     }
   }
