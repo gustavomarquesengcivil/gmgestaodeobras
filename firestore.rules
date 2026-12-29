@@ -5,6 +5,12 @@ service cloud.firestore {
     // UID do administrador (Gustavo Marques). Troque pelo UID mostrado em Authentication > Usuários.
     function master() { return request.auth != null && request.auth.uid == 'COLE_AQUI_O_UID_DO_ADMINISTRADOR'; }
     function signed() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
+    // Acesso restrito: clientes, e usuários da equipe com obras marcadas pelo administrador.
+    function restrito() { return !master() && (me().get('tipo', 'equipe') == 'cliente' || me().get('obras', null) != null); }
+    function veObra(id) { return !restrito() || id in me().get('obras', []); }
+    // Agenda e diretório de pessoas: só equipe (clientes não acessam).
+    function equipe() { return master() || me().get('tipo', 'equipe') != 'cliente'; }
     function active() {
       return master() || (signed()
         && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
@@ -18,15 +24,15 @@ service cloud.firestore {
     }
     // Diretório de nomes (para escolher responsáveis na agenda).
     match /pessoas/{id} {
-      allow read: if active();
+      allow read: if active() && equipe();
       allow write: if master();
     }
-    // Dados da obra: todos os usuários aprovados leem; só o administrador grava.
-    // Os outros usuários enviam pedidos, que o administrador aprova.
-    match /materiais/{id}   { allow read: if active(); allow write: if master(); }
-    match /movimentos/{id}  { allow read: if active(); allow write: if master(); }
-    match /obras/{id}       { allow read: if active(); allow write: if master(); }
-    match /rdos/{id}        { allow read: if active(); allow write: if master(); }
+    // Dados da obra: cada usuário lê só as obras que o administrador liberou (equipe sem restrição lê todas).
+    // Só o administrador grava. Os outros usuários enviam pedidos, que o administrador aprova.
+    match /materiais/{id}   { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
+    match /movimentos/{id}  { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
+    match /obras/{id}       { allow read: if active() && veObra(id); allow write: if master(); }
+    match /rdos/{id}        { allow read: if active() && veObra(resource.data.obraId); allow write: if master(); }
 
     // Pedidos de aprovação e rascunhos de RDO.
     match /pedidos/{id} {
@@ -42,20 +48,20 @@ service cloud.firestore {
 
     // Agenda: cada pessoa vê as tarefas que criou, que lhe foram atribuídas ou compartilhadas.
     match /tarefas/{id} {
-      allow read: if active() && (resource.data.criador == request.auth.uid
+      allow read: if active() && equipe() && (resource.data.criador == request.auth.uid
         || resource.data.resp == request.auth.uid
         || request.auth.uid in resource.data.comp);
-      allow create: if active() && request.resource.data.criador == request.auth.uid;
-      allow update: if active() && ((resource.data.criador == request.auth.uid && request.resource.data.criador == request.auth.uid)
+      allow create: if active() && equipe() && request.resource.data.criador == request.auth.uid;
+      allow update: if active() && equipe() && ((resource.data.criador == request.auth.uid && request.resource.data.criador == request.auth.uid)
         || (resource.data.resp == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exc', 'hist', 'upd'])));
-      allow delete: if active() && resource.data.criador == request.auth.uid;
+      allow delete: if active() && equipe() && resource.data.criador == request.auth.uid;
     }
     match /listas/{id} {
-      allow read: if active();
-      allow create: if active() && request.resource.data.dono == request.auth.uid;
-      allow update: if active() && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid;
-      allow delete: if active() && resource.data.dono == request.auth.uid;
+      allow read: if active() && equipe();
+      allow create: if active() && equipe() && request.resource.data.dono == request.auth.uid;
+      allow update: if active() && equipe() && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid;
+      allow delete: if active() && equipe() && resource.data.dono == request.auth.uid;
     }
 
     // Fotos (RDO e anexos): leitura só pelo endereço exato; sem listagem.
