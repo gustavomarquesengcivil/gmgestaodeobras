@@ -454,15 +454,16 @@ header .hl3{grid-column:1/-1;grid-row:3;margin-top:8px}
   <button type="button" class="rcb" id="b-rdobusca" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="16" r="1.7" fill="#FFC800" stroke="none"/></svg>Buscar por data</button>
   <div id="r-ver" class="sec" hidden style="margin-top:2px"></div>
   <div id="r-form">
-  <label for="r-data" style="margin-top:0">Data do relatório</label><input id="r-data" type="date">
-  <p class="sub" id="r-st" style="margin:6px 2px 10px"></p>
+  <p id="r-dt" style="margin:2px 2px 0;font-weight:700;font-size:17px"></p>
+  <p class="sub" id="r-st" style="margin:4px 2px 10px"></p>
   <div class="sec"><h2>Tempo</h2><div class="chips" id="r-tempo" role="group" aria-label="Tempo"></div></div>
   <div class="sec"><h2>Equipes e atividades</h2><div id="r-eq"></div><button class="btn sc" data-add="equipes">+ Adicionar equipe</button></div>
   <div class="sec"><h2>Maquinários presentes</h2><div id="r-mq"></div><button class="btn sc" data-add="maquinas">+ Adicionar maquinário</button></div>
   <div class="sec"><h2>Ocorrências do dia</h2><label for="r-oc" class="sub" style="font-weight:500">Acidentes, paralisações, visitas, entregas, problemas…</label><textarea id="r-oc" rows="4"></textarea></div>
   <button class="btn sc" id="b-rasc">Salvar rascunho</button>
   <button class="btn" id="b-rdo">Finalizar RDO</button>
-  <p class="sub" style="margin:8px 2px 0">Use o rascunho para ir preenchendo durante o dia e finalize o RDO ao fim do dia. Salve o rascunho antes de trocar de data.</p>
+  <button class="btn sc" id="b-rcanc" hidden>Cancelar edição</button>
+  <p class="sub" style="margin:8px 2px 0">Use o rascunho para ir preenchendo durante o dia e finalize o RDO ao fim do dia. Para outro dia, use Buscar por data; salve o rascunho antes de trocar.</p>
   </div>
   <div id="r-rasc"></div>
   <h2 style="font-size:19px;margin:22px 0 10px">RDOs registrados</h2><div id="r-lista"></div>
@@ -537,7 +538,7 @@ $("#n-un").innerHTML=UNS.map(c=>`<option>${c}</option>`).join("");
 
 function ativaOk(){if(obras.some(b=>b.id===ativa))return;let s="";try{s=localStorage.getItem("obra")||""}catch(e){}ativa=obras.some(b=>b.id===s)?s:(obras[0]?obras[0].id:"")}
 function filtra(){const lg=obras[0]&&obras[0].id,o=x=>x.obraId||lg;mats=rawM.filter(x=>o(x)===ativa);movs=rawV.filter(x=>o(x)===ativa)}
-function trocar(id){ativa=id;rdoDirty=false;crReset();try{localStorage.setItem("obra",id)}catch(e){}render()}
+function trocar(id){ativa=id;rdoDirty=false;rdoEdit=false;crReset();try{localStorage.setItem("obra",id)}catch(e){}render()}
 function renderObras(){
   const lg=obras[0]&&obras[0].id,o=x=>x.obraId||lg;obraMenu();
   $("#ol").innerHTML=obras.length?obras.map(b=>{const at=b.id===ativa,nm=rawM.filter(x=>o(x)===b.id).length,nv=rawV.filter(x=>o(x)===b.id).length;
@@ -615,7 +616,7 @@ const chave=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 const LB={"#b-rdo":["Finalizar RDO","Finalizar e enviar para aprovação"],"#b-oed":["Salvar alterações","Enviar alteração para aprovação"],"#b-ed":["Salvar alterações","Enviar alteração para aprovação"],"#b-novo":["Salvar material","Enviar material para aprovação"],"#b-ent":["Confirmar entrada","Enviar entrada para aprovação"],"#b-sai":["Confirmar saída","Enviar saída para aprovação"],"#b-obra":["Salvar obra","Enviar obra para aprovação"]};
 let fbAuth=null,unsubs=[],cadastrando=false;
 const unsubAll=()=>{unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]};
-const BUILD="2026-12-30.2";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
+const BUILD="2026-12-30.3";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
 async function atualizarApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()}
 async function checaVersao(){try{const t=await fetch("index.html?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){if(document.body.classList.contains("out"))return void atualizarApp();$("#nv").hidden=false}}catch(e){}}
 $("#nv button").onclick=atualizarApp;setInterval(checaVersao,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,5000);
@@ -703,12 +704,12 @@ function catVal(sl,inp){const v=$(sl).value;if(!v)return null;if(v!=="__nova")re
 [["#n-cat","#n-cat-novo"],["#ed-cat","#ed-cat-novo"]].forEach(([a,b])=>$(a).addEventListener("change",()=>{const n=$(a).value==="__nova";$(b).hidden=!n;if(n)$(b).focus()}));
 const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},dBR=x=>x.split("-").reverse().join("/"),dSem=x=>new Date(x+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long"});
 const TPO={sol:"☀️ Sol",chuva_leve:"🌦️ Chuva leve",chuva_intensa:"🌧️ Chuva intensa"},MQ=["Retroescavadeira","Escavadeira","Mini carregadeira","Caminhão basculante","Caminhão munck","Betoneira","Guindaste","Grua","Compressor","Rolo compactador","Plataforma elevatória","Gerador"];
-let rdo=null,rdoDirty=false,rdoData=hoje();
+let rdo=null,rdoDirty=false,rdoEdit=false,rdoData=hoje();
 const vazio=()=>({tempo:"",equipes:[{nome:"",faltas:"",membros:[{nome:"",atividade:""}]}],maquinas:[],ocorrencias:""});
 function rdoTexto(d){const ob=(obras.find(b=>b.id===d.obraId)||{}).nome||"",eq=(d.equipes||[]).map((e,i)=>`${i+1}. *${e.nome}*${e.atividade&&!(e.membros||[]).length?`\n   Atividade: ${e.atividade}`:""}${(e.membros||[]).map(m=>`\n   - ${m.nome}: ${m.atividade}`).join("")}\n   Faltas: ${e.faltas||"nenhuma"}${(e.fotos||[]).length?`\n   Fotos anexadas: ${e.fotos.length}`:""}`).join("\n"),mq=(d.maquinas||[]).map(m=>`• ${m.tipo}${m.atividade?" – "+m.atividade:""}`).join("\n");
   return `*RDO – RELATÓRIO DIÁRIO DE OBRA*\n*Obra:* ${ob}\n*Data:* ${dBR(d.data)} (${dSem(d.data)})\n*Tempo:* ${TPO[d.tempo]||"não informado"}\n\n*EQUIPES E ATIVIDADES*\n${eq||"Não informado"}\n\n*MAQUINÁRIOS*\n${mq||"Nenhum maquinário"}\n\n*OCORRÊNCIAS*\n${d.ocorrencias||"Sem ocorrências"}\n\n_G M Engenharia e Consultoria LTDA_`}
 function formRdo(){
-  rdo.equipes.forEach(e=>(e.fotos||[]).forEach(carregaFoto));$("#r-data").value=rdoData;$("#r-oc").value=rdo.ocorrencias;
+  rdo.equipes.forEach(e=>(e.fotos||[]).forEach(carregaFoto));$("#r-dt").textContent="Relatório de "+dBR(rdoData)+" · "+dSem(rdoData);$("#r-oc").value=rdo.ocorrencias;
   $("#r-tempo").innerHTML=Object.entries(TPO).map(([v,t])=>`<button data-tp="${v}" aria-pressed="${rdo.tempo===v}">${t}</button>`).join("");
   $("#r-eq").innerHTML=rdo.equipes.map((e,i)=>`<div class="sec" style="margin:10px 0 0"><label for="eq${i}n">Equipe ${i+1}</label><input id="eq${i}n" data-g="equipes" data-i="${i}" data-f="nome" list="l-eq" placeholder="Ex.: Equipe de elétrica" value="${esc(e.nome)}">${membrosHtml(e,i)}<label for="eq${i}f">Faltas</label><input id="eq${i}f" data-g="equipes" data-i="${i}" data-f="faltas" placeholder="Ex.: 1 – João (atestado). Em branco = nenhuma" value="${esc(e.faltas)}">${fotosHtml(e,i)}${rdo.equipes.length>1?`<div class="acts"><button class="o" data-rm="equipes" data-i="${i}">Remover equipe</button></div>`:""}</div>`).join("");
   $("#r-mq").innerHTML=rdo.maquinas.map((m,i)=>`<div class="sec" style="margin:10px 0 0"><label for="mq${i}t">Tipo de maquinário</label><input id="mq${i}t" data-g="maquinas" data-i="${i}" data-f="tipo" list="l-mq" value="${esc(m.tipo)}"><label for="mq${i}a">Atividade sendo executada</label><input id="mq${i}a" data-g="maquinas" data-i="${i}" data-f="atividade" value="${esc(m.atividade)}"><div class="acts"><button class="o" data-rm="maquinas" data-i="${i}">Remover maquinário</button></div></div>`).join("")||`<p class="sub">Nenhum maquinário adicionado.</p>`}
@@ -716,45 +717,72 @@ function carregaRdo(){
   const st=rdos.find(r=>r.id===ativa+"_"+rdoData),pd=pedidos.filter(q=>q.tipo==="rdo"&&q.status==="pendente"&&q.dados.obraId===ativa&&q.dados.data===rdoData&&q.por===eu.id).sort((a,b)=>b.ts-a.ts)[0],rs=pedidos.find(q=>q.id===rascId()),b=rs?rs.dados:pd?pd.dados:st;
   rdo=b?{tempo:b.tempo||"",equipes:JSON.parse(JSON.stringify(b.equipes||[])),maquinas:JSON.parse(JSON.stringify(b.maquinas||[])),ocorrencias:b.ocorrencias||""}:vazio();if(!rdo.equipes.length)rdo.equipes=vazio().equipes;
   $("#r-st").textContent=rs?"Rascunho salvo às "+new Date(rs.ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+". Ainda não finalizado.":pd?"Aguardando aprovação do administrador.":st?"RDO registrado"+(st.registradoPor?" por "+st.registradoPor:"")+". Você pode atualizar as informações.":"Novo RDO para este dia.";formRdo()}
-function renderRdo(){if(!eu)return;const C=cliente();$("#r-form").hidden=C;$("#r-rasc").hidden=C;
+function renderRdo(){if(!eu)return;const C=cliente();$("#r-rasc").hidden=C;
   const l=rdos.filter(r=>r.obraId===ativa).sort((a,b)=>b.data.localeCompare(a.data)),nm=f=>[...new Set(l.flatMap(r=>(r[f]||[]).map(x=>x.nome||x.tipo)).filter(Boolean))];
   const rl=pedidos.filter(p=>p.tipo==="rdo_rascunho"&&p.por===eu.id&&p.obraId===ativa).sort((a,b)=>b.data.localeCompare(a.data)),hr=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   $("#r-rasc").innerHTML=rl.length?`<h2 style="font-size:19px;margin:22px 0 10px">Meus rascunhos</h2>`+rl.map(r=>`<div class="row" style="align-items:center"><button data-rd="${esc(r.data)}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><b>${dBR(r.data)}</b> <span class="tag" style="background:#8A6A00">Rascunho</span><div class="sub">${esc(dSem(r.data))} · salvo às ${hr(r.ts)}</div></button><button data-dc="${esc(r.id)}" style="min-height:44px;padding:0 12px;border:1.5px solid var(--out);border-radius:8px;background:none;color:var(--out);font:inherit;font-weight:600;cursor:pointer">${dcId===r.id?"Confirmar descarte":"Descartar"}</button></div>`).join(""):"";
   $("#l-eq").innerHTML=nm("equipes").map(n=>`<option value="${esc(n)}">`).join("");$("#l-mq").innerHTML=[...new Set([...MQ,...nm("maquinas")])].map(n=>`<option value="${esc(n)}">`).join("");
   $("#r-lista").innerHTML=l.length?l.map(r=>`<div class="row" style="align-items:center"><button data-rd="${esc(r.data)}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><b>${dBR(r.data)}</b> <span class="sub">${esc(dSem(r.data))}</span><div class="sub">${TPO[r.tempo]||""} · ${(r.equipes||[]).length} equipe(s) · ${(r.maquinas||[]).length} maquinário(s)</div></button><button class="btn" data-pdf="${esc(r.data)}" style="width:auto;margin:0;min-height:44px;padding:0 14px;font-size:15px;background:var(--in)">Gerar PDF</button></div>`).join(""):`<div class="empty">Nenhum RDO registrado nesta obra.</div>`;
-  renderRdoVer();if(!C&&!rdoDirty&&!$("#v-rdo").contains(document.activeElement))carregaRdo();if(!$("#rc-ov").hidden)rcRender()}
+  rdoSync();if(!$("#rc-ov").hidden)rcRender()}
 let rdoVerData="",rdoVerObra="";
-function renderRdoVer(){const el=$("#r-ver"),r=rdoVerData&&rdoVerObra===ativa?rdos.find(x=>x.id===ativa+"_"+rdoVerData):null;if(!r){el.hidden=true;el.innerHTML="";return}
+/* RDO "feito" da data (equipe): o enviado e aguardando aprovação tem prioridade sobre o já registrado */
+function rdoRegistro(d){if(!eu)return{r:null,pend:false};
+  const pd=pedidos.filter(q=>q.tipo==="rdo"&&q.status==="pendente"&&q.dados&&q.dados.obraId===ativa&&q.dados.data===d&&q.por===eu.id).sort((a,b)=>b.ts-a.ts)[0];
+  if(pd)return{r:pd.dados,pend:true};
+  return{r:rdos.find(x=>x.id===ativa+"_"+d)||null,pend:false}}
+/* equipe: o formulário só aparece para RDO novo, rascunho, alterações em andamento ou depois de apertar "Editar este RDO" */
+const rdoForm=()=>!!eu&&!cliente()&&(rdoEdit||rdoDirty||!rdoRegistro(rdoData).r||pedidos.some(q=>q.id===rascId()));
+function rdoSync(){
+  if(cliente()){$("#r-form").hidden=true;$("#b-rcanc").hidden=true;renderRdoVer();return}
+  const f=rdoForm();$("#r-form").hidden=!f;
+  $("#b-rcanc").hidden=!(f&&rdoEdit&&rdoRegistro(rdoData).r&&!pedidos.some(q=>q.id===rascId()));
+  if(f&&!rdoDirty&&!$("#v-rdo").contains(document.activeElement))carregaRdo();
+  renderRdoVer()}
+function renderRdoVer(){const el=$("#r-ver"),C=cliente();let r=null,pend=false;
+  if(C){if(rdoVerData&&rdoVerObra===ativa)r=rdos.find(x=>x.id===ativa+"_"+rdoVerData)||null}
+  else if(eu&&!rdoForm()){const g=rdoRegistro(rdoData);r=g.r;pend=g.pend}
+  if(!r){el.hidden=true;el.innerHTML="";return}
   const ft=e=>(e.fotos||[]).map(id=>{carregaFoto(id);return fotoCache[id]?`<div class="ft"><img src="${esc(fotoCache[id])}" alt="Foto da atividade"></div>`:`<div class="ft"></div>`}).join("");
   const eq=(r.equipes||[]).map(e=>`<div style="margin-top:12px"><b>${esc(e.nome)}</b>${(e.membros||[]).map(m=>`<div class="sub"><b>${esc(m.nome)}:</b> ${esc(m.atividade)}</div>`).join("")}${e.atividade&&!(e.membros||[]).length?`<div class="sub">${esc(e.atividade)}</div>`:""}<div class="sub">Faltas: ${esc(e.faltas||"Nenhuma")}</div>${(e.fotos||[]).length?`<div class="fotos">${ft(e)}</div>`:""}</div>`).join("")||`<div class="sub">Nenhuma equipe informada.</div>`;
   const mq=(r.maquinas||[]).map(m=>`<div class="sub"><b>${esc(m.tipo)}:</b> ${esc(m.atividade||"")}</div>`).join("")||`<div class="sub">Nenhum informado.</div>`;
-  el.innerHTML=`<h2>RDO de ${dBR(r.data)} · ${esc(dSem(r.data))}</h2><div class="sub">${TPO[r.tempo]||""}${r.registradoPor?" · registrado por "+esc(r.registradoPor):""}</div><div style="font-weight:700;margin-top:14px">Equipes e atividades</div>${eq}<div style="font-weight:700;margin-top:16px">Maquinários</div>${mq}<div style="font-weight:700;margin-top:16px">Ocorrências do dia</div><div class="sub" style="white-space:pre-wrap">${esc(r.ocorrencias||"Sem ocorrências registradas.")}</div><div class="rver-b"><button class="btn" data-pdf="${esc(r.data)}" style="background:var(--in)">Gerar PDF</button>${cliente()?"":`<button class="btn sc" data-rve="1">Editar este RDO</button>`}<button class="btn sc" data-rvx="1">Fechar</button></div>`;el.hidden=false}
+  el.innerHTML=`<h2>RDO de ${dBR(r.data)} · ${esc(dSem(r.data))}</h2><div class="sub">${TPO[r.tempo]||""}${r.registradoPor?" · registrado por "+esc(r.registradoPor):""}</div>${pend?`<div style="margin-top:6px"><span class="tag" style="background:#8A6A00;margin-left:0">Aguardando aprovação do administrador</span></div>`:""}<div style="font-weight:700;margin-top:14px">Equipes e atividades</div>${eq}<div style="font-weight:700;margin-top:16px">Maquinários</div>${mq}<div style="font-weight:700;margin-top:16px">Ocorrências do dia</div><div class="sub" style="white-space:pre-wrap">${esc(r.ocorrencias||"Sem ocorrências registradas.")}</div><div class="rver-b">${pend?"":`<button class="btn" data-pdf="${esc(r.data)}" style="background:var(--in)">Gerar PDF</button>`}${C?`<button class="btn sc" data-rvx="1">Fechar</button>`:`<button class="btn sc" data-rve="1">Editar este RDO</button>`}</div>`;el.hidden=false}
 $("#v-rdo").addEventListener("input",e=>{const t=e.target;if(!rdo)return;if(t.id==="r-oc"){rdo.ocorrencias=t.value;rdoDirty=true}else if(t.dataset.g==="mem"){rdo.equipes[+t.dataset.i].membros[+t.dataset.m][t.dataset.f]=t.value;rdoDirty=true}else if(t.dataset.g){rdo[t.dataset.g][+t.dataset.i][t.dataset.f]=t.value;rdoDirty=true}});
 $("#v-rdo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.rvx){rdoVer("");return}if(d.rve){rdoEditar(rdoVerData);return}
+  if(d.rvx){rdoVer("");return}if(d.rve){rdoEditar(rdoData);return}
   if(cliente()){if(d.rd)rdoVer(d.rd);else if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r)}return}
+  if(d.rd){if(b.closest("#r-rasc"))rdoEditar(d.rd);else rdoIr(d.rd);return}
+  if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r);return}
   if(!rdo)return;
   if(d.tp){rdo.tempo=d.tp;rdoDirty=true;formRdo()}
   else if(d.add){rdo[d.add].push(d.add==="equipes"?{nome:"",faltas:"",membros:[{nome:"",atividade:""}]}:{tipo:"",atividade:""});rdoDirty=true;formRdo()}
   else if(d.rm){rdo[d.rm].splice(+d.i,1);rdoDirty=true;formRdo()}
-  else if(d.rd){rdoData=d.rd;rdoDirty=false;carregaRdo();window.scrollTo(0,0)}
   else if(d.am!==undefined){const e=rdo.equipes[+d.am];e.membros=e.membros||[];e.membros.push({nome:"",atividade:""});rdoDirty=true;formRdo()}
   else if(d.rmm!==undefined){rdo.equipes[+d.rmm].membros.splice(+d.m,1);rdoDirty=true;formRdo()}
-  else if(d.fr!==undefined){rdo.equipes[+d.fr].fotos.splice(+d.j,1);rdoDirty=true;formRdo()}
-  else if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r)}});
-$("#r-data").addEventListener("change",()=>{if($("#r-data").value){rdoData=$("#r-data").value;rdoDirty=false;carregaRdo()}});
+  else if(d.fr!==undefined){rdo.equipes[+d.fr].fotos.splice(+d.j,1);rdoDirty=true;formRdo()}});
 /* ===== RDO: busca por data (calendário com bolinha amarela nos dias com RDO) ===== */
 const RC_M=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 let rcMes="",rcSel="",rcFoco="",rcOpener=null;
 function rdoVer(d){rdoVerData=d;rdoVerObra=d?ativa:"";renderRdoVer();if(d&&!$("#r-ver").hidden){const el=$("#r-ver");el.scrollIntoView({block:"start"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}}
+const rdoFoco=sel=>{const el=$(sel);if(el){el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}};
+const rdoAskTroca=()=>agAsk("Alterações não salvas","O RDO que está sendo preenchido tem alterações não salvas. Abrir outro dia descarta essas alterações.",[{t:"Descartar e abrir",v:"ok"}]);
+/* equipe: mostra o RDO pronto da data (somente leitura) */
+async function rdoIr(d){
+  if(cliente()||!d)return false;
+  if(rdoDirty&&(await rdoAskTroca())!=="ok")return false;
+  rcFecha(true);rdoData=d;rdoDirty=false;rdoEdit=false;rdoSync();window.scrollTo(0,0);rdoFoco(rdoForm()?"#r-dt":"#r-ver");return true}
+/* equipe: abre o formulário da data (RDO novo, rascunho ou edição de um RDO feito) */
 async function rdoEditar(d){
   if(cliente()||!d)return false;
-  if(rdoDirty&&d!==rdoData){const v=await agAsk("Alterações não salvas","O RDO que está sendo preenchido tem alterações não salvas. Abrir outro dia descarta essas alterações.",[{t:"Descartar e abrir",v:"ok"}]);if(v!=="ok")return false}
-  if(rdoVerData)rdoVer("");
-  rcFecha(true);rdoData=d;rdoDirty=false;carregaRdo();window.scrollTo(0,0);return true}
-function rcInfo(){const reg=new Set(rdos.filter(r=>r.obraId===ativa).map(r=>r.data)),pen=new Set();
-  if(eu&&!cliente())pedidos.forEach(q=>{if(q.por!==eu.id)return;if(q.tipo==="rdo_rascunho"&&q.obraId===ativa)pen.add(q.data);else if(q.tipo==="rdo"&&q.status==="pendente"&&q.dados&&q.dados.obraId===ativa)pen.add(q.dados.data)});
-  return{reg,pen}}
+  const mudou=d!==rdoData;
+  if(rdoDirty&&mudou&&(await rdoAskTroca())!=="ok")return false;
+  rcFecha(true);if(mudou){rdoData=d;rdoDirty=false}rdoEdit=true;if(!rdoDirty)carregaRdo();rdoSync();window.scrollTo(0,0);rdoFoco("#r-dt");return true}
+const rdoAbrir=d=>{if(cliente()){rcFecha(true);rdoVer(d)}else rdoIr(d)};
+$("#b-rcanc").onclick=async()=>{
+  if(rdoDirty){const v=await agAsk("Descartar alterações?","As alterações feitas neste RDO ainda não foram salvas e serão perdidas.",[{t:"Descartar alterações",v:"ok"}]);if(v!=="ok")return}
+  rdoEdit=false;rdoDirty=false;rdoSync();window.scrollTo(0,0);rdoFoco("#r-ver")};
+function rcInfo(){const reg=new Set(rdos.filter(r=>r.obraId===ativa).map(r=>r.data)),rasc=new Set(),pnd=new Set();
+  if(eu&&!cliente())pedidos.forEach(q=>{if(q.por!==eu.id)return;if(q.tipo==="rdo_rascunho"&&q.obraId===ativa)rasc.add(q.data);else if(q.tipo==="rdo"&&q.status==="pendente"&&q.dados&&q.dados.obraId===ativa)pnd.add(q.dados.data)});
+  return{reg,rasc,pnd,pen:new Set([...rasc,...pnd])}}
 function rcRender(){const el=$("#rc-g");if(!el||!rcMes)return;
   const had=el.contains(document.activeElement),p=rcMes+"-01",nd=AGL.difDias(p,AGL.addMeses(p,1)),sem=Math.ceil((AGL.dow(p)+nd)/7),a=AGL.inicioSemana(p),h=hoje(),{reg,pen}=rcInfo();
   if(!rcFoco||rcFoco.slice(0,7)!==rcMes)rcFoco=rcSel&&rcSel.slice(0,7)===rcMes?rcSel:h.slice(0,7)===rcMes?h:p;
@@ -765,19 +793,19 @@ function rcRender(){const el=$("#rc-g");if(!el||!rcMes)return;
     g+=`<button type="button" data-d="${d}" tabindex="${d===rcFoco?0:-1}" class="${d.slice(0,7)!==rcMes?"fo ":""}${d===h?"hj ":""}${d===rcSel?"sel":""}"${d===rcSel?' aria-pressed="true"':""} aria-label="${esc(agTxt(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}${r?", com RDO registrado":k?", com rascunho ou RDO aguardando aprovação":", sem RDO"}"><b>${+d.slice(8)}</b>${r?'<i class="rc-d"></i>':k?'<i class="rc-d r"></i>':""}</button>`}
   if(el.dataset.k!==g){el.dataset.k=g;el.innerHTML=g;if(had){const f=el.querySelector('button[data-d="'+rcFoco+'"]');if(f)f.focus({preventScroll:true})}}
   rcRes()}
-function rcRes(){const el=$("#rc-res"),{reg,pen}=rcInfo();let h;
+function rcRes(){const el=$("#rc-res"),{reg,rasc,pnd}=rcInfo();let h;
   if(!rcSel)h=`<p class="sub">Toque em um dia para abrir o RDO. Dias com bolinha amarela têm RDO registrado.</p>`;
-  else if(reg.has(rcSel))h=`<p><b>RDO registrado</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p><button type="button" class="btn" data-rcv="1">Ver RDO desta data</button>`;
-  else{const rasc=pen.has(rcSel);h=`<p><b>${rasc?"Esta data ainda não tem RDO registrado.":"Nenhum RDO registrado"}</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p>${rasc?`<p class="sub">Há um rascunho ou RDO aguardando aprovação.</p>`:""}${cliente()?"":`<button type="button" class="btn" data-rcn="1">${rasc?"Continuar RDO desta data":"Preencher RDO desta data"}</button>`}`}
+  else if(reg.has(rcSel)||(pnd.has(rcSel)&&!rasc.has(rcSel)))h=`<p><b>${reg.has(rcSel)?"RDO registrado":"RDO enviado, aguardando aprovação"}</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p><button type="button" class="btn" data-rcv="1">Ver RDO desta data</button>`;
+  else{const dr=rasc.has(rcSel);h=`<p><b>${dr?"Esta data ainda não tem RDO finalizado.":"Nenhum RDO registrado"}</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p>${dr?`<p class="sub">Há um rascunho seu desta data.</p>`:""}${cliente()?"":`<button type="button" class="btn" data-rcn="1">${dr?"Continuar RDO desta data":"Preencher RDO desta data"}</button>`}`}
   if(el.dataset.k!==h){el.dataset.k=h;el.innerHTML=h}}
-function rcAbre(){if(!eu)return;rcOpener=document.activeElement;const v=rdoVerData&&rdoVerObra===ativa?rdoVerData:"";
+function rcAbre(){if(!eu)return;rcOpener=document.activeElement;const v=cliente()?(rdoVerData&&rdoVerObra===ativa?rdoVerData:""):(!rdoForm()&&rdoRegistro(rdoData).r?rdoData:"");
   rcSel=v;rcFoco=v||hoje();rcMes=rcFoco.slice(0,7);$("#rc-g").dataset.k="";$("#rc-res").dataset.k="";
   $("#rc-ov").hidden=false;document.documentElement.style.overflow="hidden";$("#b-rdobusca").setAttribute("aria-expanded","true");rcRender();
   const f=$("#rc-g").querySelector('button[tabindex="0"]');(f||$("#rc-x")).focus({preventScroll:true})}
 function rcFecha(semFoco){if($("#rc-ov").hidden)return;$("#rc-ov").hidden=true;document.documentElement.style.overflow="";$("#b-rdobusca").setAttribute("aria-expanded","false");
   if(!semFoco&&rcOpener&&document.contains(rcOpener))try{rcOpener.focus({preventScroll:true})}catch(e){}}
-function rcPick(d){rcSel=d;rcFoco=d;rcMes=d.slice(0,7);
-  if(rdos.some(r=>r.obraId===ativa&&r.data===d)){rcFecha(true);rdoVer(d);return}
+function rcPick(d){rcSel=d;rcFoco=d;rcMes=d.slice(0,7);const i=rcInfo();
+  if(i.reg.has(d)||(i.pnd.has(d)&&!i.rasc.has(d))){rdoAbrir(d);return}
   rcRender()}
 function rcMover(n){rcFoco=AGL.addMeses(rcFoco||rcMes+"-01",n);rcMes=rcFoco.slice(0,7);rcRender()}
 $("#b-rdobusca").onclick=rcAbre;
@@ -799,7 +827,7 @@ const rdoDados=()=>({obraId:ativa,data:rdoData,tempo:rdo.tempo,equipes:rdo.equip
 $("#b-rdo").onclick=async()=>{if(!ativa||!rdo)return aviso("Cadastre ou escolha uma obra primeiro.");const d=rdoDados();
   if(!d.data)return aviso("Informe a data.");if(!d.tempo)return aviso("Informe o tempo do dia.");if(!d.equipes.length)return aviso("Informe ao menos uma equipe.");
   if(d.equipes.some(e=>!e.nome))return aviso("Informe o nome de cada equipe.");if(d.equipes.some(e=>!(e.membros||[]).length&&!e.atividade))return aviso("Adicione ao menos um membro, com a atividade, em cada equipe.");if(d.equipes.some(e=>(e.membros||[]).some(m=>!m.nome||!m.atividade)))return aviso("Informe o nome e a atividade de cada membro da equipe.");if(d.maquinas.some(m=>!m.tipo))return aviso("Informe o tipo de cada maquinário.");
-  if(await enviar("rdo",d,"RDO finalizado.")){rdoDirty=false;try{await db.collection("pedidos").doc(rascId()).delete()}catch(e){}renderRdo()}};
+  if(await enviar("rdo",d,"RDO finalizado.")){rdoDirty=false;rdoEdit=false;try{await db.collection("pedidos").doc(rascId()).delete()}catch(e){}renderRdo()}};
 function montaPdf(r,logo){
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"}),L=14,R=196,NAV=[31,55,99],ob=obras.find(b=>b.id===r.obraId)||{};let y=44;
   const txt=(c,st,sz)=>{doc.setTextColor(...c);doc.setFont("helvetica",st);doc.setFontSize(sz)},need=h=>{if(y+h>282){doc.addPage();y=16}};
@@ -833,9 +861,10 @@ $("#b-rasc").onclick=async()=>{if(!ativa||!rdo)return aviso("Cadastre ou escolha
   try{await db.collection("pedidos").doc(rascId()).set({tipo:"rdo_rascunho",status:"rascunho",obraId:ativa,data:rdoData,por:eu.id,porNome:eu.nome,ts:Date.now(),dados:{tempo:rdo.tempo,equipes:rdo.equipes,maquinas:rdo.maquinas,ocorrencias:rdo.ocorrencias}});rdoDirty=false;aviso("Rascunho salvo. Continue depois e finalize ao fim do dia.")}catch(e){aviso("Não foi possível salvar o rascunho.")}};
 $("#r-rasc").addEventListener("click",async e=>{const b=e.target.closest("button[data-dc]");if(!b)return;e.stopPropagation();
   if(dcId!==b.dataset.dc){dcId=b.dataset.dc;return renderRdo()}
-  dcId="";try{await db.collection("pedidos").doc(b.dataset.dc).delete();aviso("Rascunho descartado.")}catch(err){aviso("Não foi possível descartar.")}});
+  dcId="";const dq=pedidos.find(x=>x.id===b.dataset.dc);if(dq&&dq.obraId===ativa&&dq.data===rdoData){rdoEdit=false;rdoDirty=false}
+  try{await db.collection("pedidos").doc(b.dataset.dc).delete();aviso("Rascunho descartado.")}catch(err){aviso("Não foi possível descartar.")}});
 const fotoCache={},fotoPend=new Set(),fotoFalha=new Set();
-function carregaFoto(id){if(fotoCache[id]||fotoPend.has(id)||fotoFalha.has(id)||!db)return;fotoPend.add(id);db.collection("fotos").doc(id).get().then(sn=>{if(sn.exists)fotoCache[id]=sn.data().img;else fotoFalha.add(id);fotoPend.delete(id);if(cliente())renderRdoVer();else if(rdo&&!$("#v-rdo").contains(document.activeElement))formRdo()}).catch(()=>{fotoPend.delete(id);fotoFalha.add(id)})}
+function carregaFoto(id){if(fotoCache[id]||fotoPend.has(id)||fotoFalha.has(id)||!db)return;fotoPend.add(id);db.collection("fotos").doc(id).get().then(sn=>{if(sn.exists)fotoCache[id]=sn.data().img;else fotoFalha.add(id);fotoPend.delete(id);renderRdoVer();if(!cliente()&&rdo&&!$("#r-form").hidden&&!$("#v-rdo").contains(document.activeElement))formRdo()}).catch(()=>{fotoPend.delete(id);fotoFalha.add(id)})}
 const getFoto=async id=>{if(!fotoCache[id]){try{const sn=await db.collection("fotos").doc(id).get();if(sn.exists)fotoCache[id]=sn.data().img}catch(e){}}return fotoCache[id]};
 function fotosHtml(e,i){const f=e.fotos||[];return `<label class="sub" style="display:block;margin-top:12px;font-weight:600">Fotos da atividade (${f.length}/4)</label>`+(f.length?`<div class="fotos">${f.map((id,j)=>`<div class="ft">${fotoCache[id]?`<img src="${fotoCache[id]}" alt="Foto ${j+1} da equipe">`:""}<button data-fr="${i}" data-j="${j}" aria-label="Remover foto ${j+1}">×</button></div>`).join("")}</div>`:"")+(f.length<4?`<label class="btn sc fbtn">+ Adicionar foto<input type="file" accept="image/*" multiple hidden data-ff="${i}"></label>`:"")}
 const comprime=f=>new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=()=>no(new Error("leitura"));fr.onload=()=>{const im=new Image();im.onerror=()=>no(new Error("imagem"));im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.6))};im.src=fr.result};fr.readAsDataURL(f)});
