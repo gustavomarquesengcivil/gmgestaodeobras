@@ -3,6 +3,8 @@
 Aplicativo de controle de obras da **G M Engenharia e Consultoria LTDA**: estoque, entradas e saídas, solicitações de compra, obras, cronograma, relatórios em PDF, RDO (relatório diário de obra, com PDF e fotos), agenda de tarefas e aprovações.
 
 - Funciona no navegador do celular e pode ser instalado na tela inicial.
+- Adapta-se sozinho ao aparelho: no celular usa o menu em pílula na parte de baixo (Agenda, RDO, Estoque, Movimentações, Obras, Aprovações); no computador (janela com 900 px ou mais) usa um menu lateral, conteúdo mais largo e listas em colunas.
+- A obra vista fica no botão **Obra**, no cabeçalho, ao lado de **Sair**.
 - Os dados ficam no Firebase (Firestore + Authentication), protegidos por login e pelas regras de `firestore.rules`.
 - O usuário mestre aprova cadastros, entradas, saídas, materiais, obras, RDOs, cronograma e recebimentos dos demais usuários, e conduz as solicitações de compra.
 
