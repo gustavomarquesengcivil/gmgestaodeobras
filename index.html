@@ -81,7 +81,7 @@ body.out>header,body.out>main,body.out>nav,body.out>.subm,body.out>#m-obra{displ
 .mb{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}.mb>div{flex:1;min-width:0}.mb>button{flex:none;width:44px;height:44px;border:1.5px solid var(--out);border-radius:8px;background:none;color:var(--out);font-size:20px;cursor:pointer}
 .mb input[data-f="nome"]{font-weight:700}
 body.ag .obb{display:none}
-body.out>#ag-ov,body.out>#ag-ov2,body.out>#ag-ban{display:none}
+body.out>#ag-ov,body.out>#ag-ov2,body.out>#ag-ban,body.out>#rc-ov{display:none}
 #toast{z-index:60}
 .ag-bar{display:flex;gap:8px;margin-top:8px}.ag-bar .btn{margin:0;min-height:48px;font-size:15px}
 #ag-fb:empty{display:none}
@@ -114,6 +114,28 @@ body.out>#ag-ov,body.out>#ag-ov2,body.out>#ag-ban{display:none}
 .mes button b{font-size:15px;font-weight:600}.mes button.hj b{color:var(--ink)}
 .mes .dt{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:40px}.mes .dt i{width:7px;height:7px;border-radius:50%;display:block;background:var(--lc)}
 .mes .nn{font-size:10.5px;color:var(--mut);line-height:1}
+/* RDO: busca por data */
+.rcb{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;margin:0 0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.rcb svg{width:22px;height:22px;flex:none}.rcb[aria-expanded="true"]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#r-ver:focus{outline:none}
+#rc-ov{position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.55);display:flex;align-items:flex-end;justify-content:center}
+.rc-sh{background:var(--bg);color:var(--ink);width:100%;max-width:440px;max-height:94vh;max-height:94dvh;overflow:auto;border-radius:16px 16px 0 0;border-top:4px solid var(--acc);padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.rc-hd{display:flex;align-items:center;gap:8px;padding:6px 0 6px 2px;border-bottom:1.5px solid var(--line);margin-bottom:10px}.rc-hd h2{flex:1;margin:0;font-size:18px}
+.rc-hd button{flex:none;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:26px;cursor:pointer}
+.rc-nav{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.rc-nav button{flex:none;width:48px;height:48px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:26px;line-height:1;cursor:pointer}
+.rc-nav div{flex:1;text-align:center;font-weight:700;font-size:17px}
+.rc-m button{position:relative;justify-content:flex-start;min-height:52px;padding:8px 2px 2px}
+.rc-m button.sel{background:var(--btn);color:#fff;border-color:var(--btn)}.rc-m button.sel b{color:#fff}
+.rc-d{position:absolute;bottom:7px;left:50%;margin-left:-4px;width:8px;height:8px;border-radius:50%;background:#FFC800;box-shadow:0 0 0 1px #9A7400;display:block}
+.rc-d.r{background:transparent;box-shadow:inset 0 0 0 2px #E2A800}
+.rc-d.lg{position:static;display:inline-block;margin:0 6px 0 0;vertical-align:-1px}
+.rc-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:var(--mut)}
+#rc-res{margin-top:10px;min-height:44px}#rc-res p{margin:0}#rc-res .btn{margin-top:10px;min-height:48px;font-size:16px}
+.rc-ft{display:flex;gap:8px;margin-top:12px}.rc-ft .btn{margin:0;min-height:48px;font-size:16px}
+.rver-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.rver-b .btn{flex:1 1 130px;margin:0;min-height:48px;font-size:16px}
+@media (min-width:600px){#rc-ov{align-items:center;padding:16px}.rc-sh{border-radius:16px}}
+@media (hover:hover){.rcb:hover,.rc-nav button:hover,.rc-m button:hover{border-color:var(--acc)}}
 .gr{position:relative;margin-top:4px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);overflow-x:auto;overflow-y:hidden}.grw{position:relative}
 .ghd{display:grid;grid-template-columns:34px repeat(var(--n),1fr);border-bottom:1.5px solid var(--line)}
 .ghd button{border:0;background:none;color:var(--ink);font:inherit;font-size:12px;font-weight:600;padding:5px 0;cursor:pointer;line-height:1.15;min-height:44px}
@@ -429,6 +451,8 @@ header .hl3{grid-column:1/-1;grid-row:3;margin-top:8px}
 <section id="v-rdo" hidden>
   <h2 style="font-size:19px;margin:4px 0 10px">RDO · Relatório diário de obra</h2>
   <p class="sub" id="r-dica" hidden style="margin:0 0 10px">Toque em uma data para ver o relatório do dia. O botão Gerar PDF cria o documento com as fotos.</p>
+  <button type="button" class="rcb" id="b-rdobusca" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="16" r="1.7" fill="#FFC800" stroke="none"/></svg>Buscar por data</button>
+  <div id="r-ver" class="sec" hidden style="margin-top:2px"></div>
   <div id="r-form">
   <label for="r-data" style="margin-top:0">Data do relatório</label><input id="r-data" type="date">
   <p class="sub" id="r-st" style="margin:6px 2px 10px"></p>
@@ -440,7 +464,6 @@ header .hl3{grid-column:1/-1;grid-row:3;margin-top:8px}
   <button class="btn" id="b-rdo">Finalizar RDO</button>
   <p class="sub" style="margin:8px 2px 0">Use o rascunho para ir preenchendo durante o dia e finalize o RDO ao fim do dia. Salve o rascunho antes de trocar de data.</p>
   </div>
-  <div id="r-ver" class="sec" hidden style="margin-top:12px"></div>
   <div id="r-rasc"></div>
   <h2 style="font-size:19px;margin:22px 0 10px">RDOs registrados</h2><div id="r-lista"></div>
 </section>
@@ -471,6 +494,7 @@ header .hl3{grid-column:1/-1;grid-row:3;margin-top:8px}
 <datalist id="locais"></datalist>
 <div id="ag-ov" hidden><div class="ag-sh" role="dialog" aria-modal="true" aria-labelledby="ag-sht"><div class="ag-shh"><h2 id="ag-sht"></h2><button id="ag-x" aria-label="Fechar">×</button></div><div id="ag-shb"></div></div></div>
 <div id="ag-ov2" hidden><div class="ag-q" role="alertdialog" aria-modal="true" aria-labelledby="ag-q2t"><h2 id="ag-q2t"></h2><p id="ag-q2m"></p><div id="ag-q2b"></div></div></div>
+<div id="rc-ov" hidden><div class="rc-sh" role="dialog" aria-modal="true" aria-labelledby="rc-t"><div class="rc-hd"><h2 id="rc-t">Buscar RDO por data</h2><button type="button" id="rc-x" aria-label="Fechar">×</button></div><div class="rc-nav"><button type="button" id="rc-prev" aria-label="Mês anterior">‹</button><div id="rc-mes" aria-live="polite"></div><button type="button" id="rc-next" aria-label="Próximo mês">›</button></div><div id="rc-g" class="mes rc-m" role="group" aria-label="Dias do mês"></div><div class="rc-leg"><span><i class="rc-d lg"></i>RDO registrado</span><span id="rc-lg2"><i class="rc-d r lg"></i>rascunho ou aguardando aprovação</span></div><div id="rc-res" aria-live="polite"></div><div class="rc-ft"><button type="button" class="btn sc" id="rc-hoje">Hoje</button><button type="button" class="btn sc" id="rc-fim">Fechar</button></div></div></div>
 <div id="ag-ban" aria-live="assertive"></div><div id="ag-tip"></div>
 <div id="toast" role="status"></div>
 <nav id="nav" aria-label="Seções">
@@ -591,7 +615,7 @@ const chave=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/
 const LB={"#b-rdo":["Finalizar RDO","Finalizar e enviar para aprovação"],"#b-oed":["Salvar alterações","Enviar alteração para aprovação"],"#b-ed":["Salvar alterações","Enviar alteração para aprovação"],"#b-novo":["Salvar material","Enviar material para aprovação"],"#b-ent":["Confirmar entrada","Enviar entrada para aprovação"],"#b-sai":["Confirmar saída","Enviar saída para aprovação"],"#b-obra":["Salvar obra","Enviar obra para aprovação"]};
 let fbAuth=null,unsubs=[],cadastrando=false;
 const unsubAll=()=>{unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]};
-const BUILD="2026-12-30.1";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
+const BUILD="2026-12-30.2";document.querySelectorAll(".ver").forEach(e=>e.textContent="Versão "+BUILD);
 async function atualizarApp(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()}
 async function checaVersao(){try{const t=await fetch("index.html?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){if(document.body.classList.contains("out"))return void atualizarApp();$("#nv").hidden=false}}catch(e){}}
 $("#nv button").onclick=atualizarApp;setInterval(checaVersao,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,5000);
@@ -698,16 +722,17 @@ function renderRdo(){if(!eu)return;const C=cliente();$("#r-form").hidden=C;$("#r
   $("#r-rasc").innerHTML=rl.length?`<h2 style="font-size:19px;margin:22px 0 10px">Meus rascunhos</h2>`+rl.map(r=>`<div class="row" style="align-items:center"><button data-rd="${esc(r.data)}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><b>${dBR(r.data)}</b> <span class="tag" style="background:#8A6A00">Rascunho</span><div class="sub">${esc(dSem(r.data))} · salvo às ${hr(r.ts)}</div></button><button data-dc="${esc(r.id)}" style="min-height:44px;padding:0 12px;border:1.5px solid var(--out);border-radius:8px;background:none;color:var(--out);font:inherit;font-weight:600;cursor:pointer">${dcId===r.id?"Confirmar descarte":"Descartar"}</button></div>`).join(""):"";
   $("#l-eq").innerHTML=nm("equipes").map(n=>`<option value="${esc(n)}">`).join("");$("#l-mq").innerHTML=[...new Set([...MQ,...nm("maquinas")])].map(n=>`<option value="${esc(n)}">`).join("");
   $("#r-lista").innerHTML=l.length?l.map(r=>`<div class="row" style="align-items:center"><button data-rd="${esc(r.data)}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><b>${dBR(r.data)}</b> <span class="sub">${esc(dSem(r.data))}</span><div class="sub">${TPO[r.tempo]||""} · ${(r.equipes||[]).length} equipe(s) · ${(r.maquinas||[]).length} maquinário(s)</div></button><button class="btn" data-pdf="${esc(r.data)}" style="width:auto;margin:0;min-height:44px;padding:0 14px;font-size:15px;background:var(--in)">Gerar PDF</button></div>`).join(""):`<div class="empty">Nenhum RDO registrado nesta obra.</div>`;
-  if(C)renderRdoVer();else if(!rdoDirty&&!$("#v-rdo").contains(document.activeElement))carregaRdo()}
-let rdoVerData="";
-function renderRdoVer(){const el=$("#r-ver"),r=cliente()&&rdoVerData?rdos.find(x=>x.id===ativa+"_"+rdoVerData):null;if(!r){el.hidden=true;el.innerHTML="";return}
+  renderRdoVer();if(!C&&!rdoDirty&&!$("#v-rdo").contains(document.activeElement))carregaRdo();if(!$("#rc-ov").hidden)rcRender()}
+let rdoVerData="",rdoVerObra="";
+function renderRdoVer(){const el=$("#r-ver"),r=rdoVerData&&rdoVerObra===ativa?rdos.find(x=>x.id===ativa+"_"+rdoVerData):null;if(!r){el.hidden=true;el.innerHTML="";return}
   const ft=e=>(e.fotos||[]).map(id=>{carregaFoto(id);return fotoCache[id]?`<div class="ft"><img src="${esc(fotoCache[id])}" alt="Foto da atividade"></div>`:`<div class="ft"></div>`}).join("");
   const eq=(r.equipes||[]).map(e=>`<div style="margin-top:12px"><b>${esc(e.nome)}</b>${(e.membros||[]).map(m=>`<div class="sub"><b>${esc(m.nome)}:</b> ${esc(m.atividade)}</div>`).join("")}${e.atividade&&!(e.membros||[]).length?`<div class="sub">${esc(e.atividade)}</div>`:""}<div class="sub">Faltas: ${esc(e.faltas||"Nenhuma")}</div>${(e.fotos||[]).length?`<div class="fotos">${ft(e)}</div>`:""}</div>`).join("")||`<div class="sub">Nenhuma equipe informada.</div>`;
   const mq=(r.maquinas||[]).map(m=>`<div class="sub"><b>${esc(m.tipo)}:</b> ${esc(m.atividade||"")}</div>`).join("")||`<div class="sub">Nenhum informado.</div>`;
-  el.innerHTML=`<h2>RDO de ${dBR(r.data)} · ${esc(dSem(r.data))}</h2><div class="sub">${TPO[r.tempo]||""}${r.registradoPor?" · registrado por "+esc(r.registradoPor):""}</div><div style="font-weight:700;margin-top:14px">Equipes e atividades</div>${eq}<div style="font-weight:700;margin-top:16px">Maquinários</div>${mq}<div style="font-weight:700;margin-top:16px">Ocorrências do dia</div><div class="sub" style="white-space:pre-wrap">${esc(r.ocorrencias||"Sem ocorrências registradas.")}</div><button class="btn sc" data-rvx="1" style="margin-top:14px">Fechar</button>`;el.hidden=false}
+  el.innerHTML=`<h2>RDO de ${dBR(r.data)} · ${esc(dSem(r.data))}</h2><div class="sub">${TPO[r.tempo]||""}${r.registradoPor?" · registrado por "+esc(r.registradoPor):""}</div><div style="font-weight:700;margin-top:14px">Equipes e atividades</div>${eq}<div style="font-weight:700;margin-top:16px">Maquinários</div>${mq}<div style="font-weight:700;margin-top:16px">Ocorrências do dia</div><div class="sub" style="white-space:pre-wrap">${esc(r.ocorrencias||"Sem ocorrências registradas.")}</div><div class="rver-b"><button class="btn" data-pdf="${esc(r.data)}" style="background:var(--in)">Gerar PDF</button>${cliente()?"":`<button class="btn sc" data-rve="1">Editar este RDO</button>`}<button class="btn sc" data-rvx="1">Fechar</button></div>`;el.hidden=false}
 $("#v-rdo").addEventListener("input",e=>{const t=e.target;if(!rdo)return;if(t.id==="r-oc"){rdo.ocorrencias=t.value;rdoDirty=true}else if(t.dataset.g==="mem"){rdo.equipes[+t.dataset.i].membros[+t.dataset.m][t.dataset.f]=t.value;rdoDirty=true}else if(t.dataset.g){rdo[t.dataset.g][+t.dataset.i][t.dataset.f]=t.value;rdoDirty=true}});
 $("#v-rdo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(cliente()){if(d.rd){rdoVerData=d.rd;renderRdoVer();$("#r-ver").scrollIntoView({block:"start"})}else if(d.rvx){rdoVerData="";renderRdoVer()}else if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r)}return}
+  if(d.rvx){rdoVer("");return}if(d.rve){rdoEditar(rdoVerData);return}
+  if(cliente()){if(d.rd)rdoVer(d.rd);else if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r)}return}
   if(!rdo)return;
   if(d.tp){rdo.tempo=d.tp;rdoDirty=true;formRdo()}
   else if(d.add){rdo[d.add].push(d.add==="equipes"?{nome:"",faltas:"",membros:[{nome:"",atividade:""}]}:{tipo:"",atividade:""});rdoDirty=true;formRdo()}
@@ -718,6 +743,58 @@ $("#v-rdo").addEventListener("click",e=>{const b=e.target.closest("button");if(!
   else if(d.fr!==undefined){rdo.equipes[+d.fr].fotos.splice(+d.j,1);rdoDirty=true;formRdo()}
   else if(d.pdf){const r=rdos.find(x=>x.id===ativa+"_"+d.pdf);if(r)exportarPdf(r)}});
 $("#r-data").addEventListener("change",()=>{if($("#r-data").value){rdoData=$("#r-data").value;rdoDirty=false;carregaRdo()}});
+/* ===== RDO: busca por data (calendário com bolinha amarela nos dias com RDO) ===== */
+const RC_M=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+let rcMes="",rcSel="",rcFoco="",rcOpener=null;
+function rdoVer(d){rdoVerData=d;rdoVerObra=d?ativa:"";renderRdoVer();if(d&&!$("#r-ver").hidden){const el=$("#r-ver");el.scrollIntoView({block:"start"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}}
+async function rdoEditar(d){
+  if(cliente()||!d)return false;
+  if(rdoDirty&&d!==rdoData){const v=await agAsk("Alterações não salvas","O RDO que está sendo preenchido tem alterações não salvas. Abrir outro dia descarta essas alterações.",[{t:"Descartar e abrir",v:"ok"}]);if(v!=="ok")return false}
+  if(rdoVerData)rdoVer("");
+  rcFecha(true);rdoData=d;rdoDirty=false;carregaRdo();window.scrollTo(0,0);return true}
+function rcInfo(){const reg=new Set(rdos.filter(r=>r.obraId===ativa).map(r=>r.data)),pen=new Set();
+  if(eu&&!cliente())pedidos.forEach(q=>{if(q.por!==eu.id)return;if(q.tipo==="rdo_rascunho"&&q.obraId===ativa)pen.add(q.data);else if(q.tipo==="rdo"&&q.status==="pendente"&&q.dados&&q.dados.obraId===ativa)pen.add(q.dados.data)});
+  return{reg,pen}}
+function rcRender(){const el=$("#rc-g");if(!el||!rcMes)return;
+  const had=el.contains(document.activeElement),p=rcMes+"-01",nd=AGL.difDias(p,AGL.addMeses(p,1)),sem=Math.ceil((AGL.dow(p)+nd)/7),a=AGL.inicioSemana(p),h=hoje(),{reg,pen}=rcInfo();
+  if(!rcFoco||rcFoco.slice(0,7)!==rcMes)rcFoco=rcSel&&rcSel.slice(0,7)===rcMes?rcSel:h.slice(0,7)===rcMes?h:p;
+  $("#rc-mes").textContent=RC_M[+rcMes.slice(5)-1].replace(/^./,c=>c.toUpperCase())+" de "+rcMes.slice(0,4);
+  $("#rc-lg2").hidden=cliente();
+  let g=AG_DN.map(x=>`<div class="w" aria-hidden="true">${x}</div>`).join("");
+  for(let i=0;i<sem*7;i++){const d=AGL.addDias(a,i),r=reg.has(d),k=!r&&pen.has(d);
+    g+=`<button type="button" data-d="${d}" tabindex="${d===rcFoco?0:-1}" class="${d.slice(0,7)!==rcMes?"fo ":""}${d===h?"hj ":""}${d===rcSel?"sel":""}"${d===rcSel?' aria-pressed="true"':""} aria-label="${esc(agTxt(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}${r?", com RDO registrado":k?", com rascunho ou RDO aguardando aprovação":", sem RDO"}"><b>${+d.slice(8)}</b>${r?'<i class="rc-d"></i>':k?'<i class="rc-d r"></i>':""}</button>`}
+  if(el.dataset.k!==g){el.dataset.k=g;el.innerHTML=g;if(had){const f=el.querySelector('button[data-d="'+rcFoco+'"]');if(f)f.focus({preventScroll:true})}}
+  rcRes()}
+function rcRes(){const el=$("#rc-res"),{reg,pen}=rcInfo();let h;
+  if(!rcSel)h=`<p class="sub">Toque em um dia para abrir o RDO. Dias com bolinha amarela têm RDO registrado.</p>`;
+  else if(reg.has(rcSel))h=`<p><b>RDO registrado</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p><button type="button" class="btn" data-rcv="1">Ver RDO desta data</button>`;
+  else{const rasc=pen.has(rcSel);h=`<p><b>${rasc?"Esta data ainda não tem RDO registrado.":"Nenhum RDO registrado"}</b> <span class="sub">${dBR(rcSel)} · ${esc(dSem(rcSel))}</span></p>${rasc?`<p class="sub">Há um rascunho ou RDO aguardando aprovação.</p>`:""}${cliente()?"":`<button type="button" class="btn" data-rcn="1">${rasc?"Continuar RDO desta data":"Preencher RDO desta data"}</button>`}`}
+  if(el.dataset.k!==h){el.dataset.k=h;el.innerHTML=h}}
+function rcAbre(){if(!eu)return;rcOpener=document.activeElement;const v=rdoVerData&&rdoVerObra===ativa?rdoVerData:"";
+  rcSel=v;rcFoco=v||hoje();rcMes=rcFoco.slice(0,7);$("#rc-g").dataset.k="";$("#rc-res").dataset.k="";
+  $("#rc-ov").hidden=false;document.documentElement.style.overflow="hidden";$("#b-rdobusca").setAttribute("aria-expanded","true");rcRender();
+  const f=$("#rc-g").querySelector('button[tabindex="0"]');(f||$("#rc-x")).focus({preventScroll:true})}
+function rcFecha(semFoco){if($("#rc-ov").hidden)return;$("#rc-ov").hidden=true;document.documentElement.style.overflow="";$("#b-rdobusca").setAttribute("aria-expanded","false");
+  if(!semFoco&&rcOpener&&document.contains(rcOpener))try{rcOpener.focus({preventScroll:true})}catch(e){}}
+function rcPick(d){rcSel=d;rcFoco=d;rcMes=d.slice(0,7);
+  if(rdos.some(r=>r.obraId===ativa&&r.data===d)){rcFecha(true);rdoVer(d);return}
+  rcRender()}
+function rcMover(n){rcFoco=AGL.addMeses(rcFoco||rcMes+"-01",n);rcMes=rcFoco.slice(0,7);rcRender()}
+$("#b-rdobusca").onclick=rcAbre;
+$("#rc-x").onclick=$("#rc-fim").onclick=()=>rcFecha();
+$("#rc-prev").onclick=()=>rcMover(-1);$("#rc-next").onclick=()=>rcMover(1);
+$("#rc-hoje").onclick=()=>rcPick(hoje());
+$("#rc-ov").addEventListener("click",e=>{if(e.target.id==="rc-ov")rcFecha()});
+$("#rc-g").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b)rcPick(b.dataset.d)});
+$("#rc-res").addEventListener("click",e=>{if(e.target.closest("[data-rcn]"))rdoEditar(rcSel);else if(e.target.closest("[data-rcv]"))rcPick(rcSel)});
+$("#rc-g").addEventListener("keydown",e=>{const b=e.target.closest("button[data-d]");if(!b)return;const d=b.dataset.d,k=e.key,m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[k];let n=null;
+  if(m)n=AGL.addDias(d,m);else if(k==="PageUp")n=AGL.addMeses(d,-1);else if(k==="PageDown")n=AGL.addMeses(d,1);else if(k==="Home")n=AGL.addDias(d,-AGL.dow(d));else if(k==="End")n=AGL.addDias(d,6-AGL.dow(d));
+  if(n){e.preventDefault();rcFoco=n;rcMes=n.slice(0,7);rcRender();const f=$("#rc-g").querySelector('button[data-d="'+n+'"]');if(f)f.focus({preventScroll:true})}});
+document.addEventListener("keydown",e=>{if($("#rc-ov").hidden||agAskRes)return;
+  if(e.key==="Escape"){e.preventDefault();rcFecha();return}
+  if(e.key==="Tab"){const l=[...$("#rc-ov").querySelectorAll("button:not([disabled])")].filter(x=>x.tabIndex>=0&&!x.closest("[hidden]")&&x.offsetParent!==null);if(!l.length)return;const a=document.activeElement;
+    if(e.shiftKey&&(a===l[0]||!$("#rc-ov").contains(a))){e.preventDefault();l[l.length-1].focus()}else if(!e.shiftKey&&(a===l[l.length-1]||!$("#rc-ov").contains(a))){e.preventDefault();l[0].focus()}}},true);
+
 const rdoDados=()=>({obraId:ativa,data:rdoData,tempo:rdo.tempo,equipes:rdo.equipes.filter(e=>e.nome.trim()||(e.atividade||"").trim()||e.faltas.trim()||(e.membros||[]).some(m=>m.nome.trim()||m.atividade.trim())).map(e=>({nome:e.nome.trim(),atividade:(e.atividade||"").trim(),faltas:e.faltas.trim(),membros:(e.membros||[]).filter(m=>m.nome.trim()||m.atividade.trim()).map(m=>({nome:m.nome.trim(),atividade:m.atividade.trim()})),fotos:(e.fotos||[]).slice(0,4)})),maquinas:rdo.maquinas.filter(m=>m.tipo.trim()||m.atividade.trim()).map(m=>({tipo:m.tipo.trim(),atividade:m.atividade.trim()})),ocorrencias:rdo.ocorrencias.trim()});
 $("#b-rdo").onclick=async()=>{if(!ativa||!rdo)return aviso("Cadastre ou escolha uma obra primeiro.");const d=rdoDados();
   if(!d.data)return aviso("Informe a data.");if(!d.tempo)return aviso("Informe o tempo do dia.");if(!d.equipes.length)return aviso("Informe ao menos uma equipe.");
